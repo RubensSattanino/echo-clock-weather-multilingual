@@ -29,7 +29,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 #app {
   height: 100%;
-  padding: 4.4rem 5.6rem 3.2rem;
+  /* In basso resta spazio per il badge "Powered by Netlify" (piano gratuito),
+     che Netlify mostra fisso nell'angolo in basso a destra */
+  padding: 4.4rem 5.6rem 7.2rem;
   display: flex;
   flex-direction: column;
 }
