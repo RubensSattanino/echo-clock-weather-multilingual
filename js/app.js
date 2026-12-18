@@ -52,10 +52,31 @@
   function persist() { save(SETTINGS_KEY, settings); }
 
   /* Città in uso: quella scelta sullo schermo oppure quella di config.js */
+  function distanceKm(a, b, c, d) {
+    var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r;
+    return Math.sqrt(x * x + y * y) * 6371;
+  }
+
   function currentLocation() {
     var l = settings.location;
-    if (l && typeof l.latitude === "number" && typeof l.longitude === "number") return l;
-    return { name: CFG.city || "", label: CFG.city || "", latitude: CFG.latitude, longitude: CFG.longitude, timezone: CFG.timezone || "auto", isDefault: true };
+    // Una città a meno di 5 km da quella di config.js conta come la città predefinita
+    if (l && typeof l.latitude === "number" && typeof l.longitude === "number" &&
+        distanceKm(l.latitude, l.longitude, CFG.latitude, CFG.longitude) > 5) return l;
+    return { name: CFG.city || "", latitude: CFG.latitude, longitude: CFG.longitude, timezone: CFG.timezone || "auto", isDefault: true };
+  }
+
+  /* Nome della città e del paese nella lingua attuale */
+  function cityName(l) {
+    return (l.names && l.names[settings.language]) || l.name || "";
+  }
+  function countryName(code) {
+    try { return new Intl.DisplayNames([settings.language], { type: "region" }).of(code.toUpperCase()); }
+    catch (e) { return ""; }
+  }
+  function cityLabel(l) {
+    var country = l.countryCode ? countryName(l.countryCode) : "";
+    if (!l.countryCode && l.label) return l.label;   // città salvate con una versione precedente
+    return cityName(l) + (country ? ", " + country : "");
   }
   function locationKey() {
     var l = currentLocation();
@@ -71,22 +92,37 @@
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
 
-  function timeParts(d) {
+  /* Ore e minuti di un istante, nel fuso dell'orologio */
+  function hourMinute(d) {
     try {
       var parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
-      var h = parts.filter(function (p) { return p.type === "hour"; })[0].value;
-      var m = parts.filter(function (p) { return p.type === "minute"; })[0].value;
-      return h + ":" + m;
+      return {
+        h: parseInt(parts.filter(function (p) { return p.type === "hour"; })[0].value, 10),
+        m: parseInt(parts.filter(function (p) { return p.type === "minute"; })[0].value, 10)
+      };
     } catch (e) {
-      return pad(d.getHours()) + ":" + pad(d.getMinutes());
+      return { h: d.getHours(), m: d.getMinutes() };
     }
   }
+
+  /* Orario nel formato della lingua: 20:30 oppure 8:30 PM (inglese) */
+  function formatHM(h, m) {
+    if (T().hour12) return ((h % 12) || 12) + ":" + pad(m) + " " + (h < 12 ? "AM" : "PM");
+    return pad(h) + ":" + pad(m);
+  }
+
+  function timeParts(d) { var x = hourMinute(d); return formatHM(x.h, x.m); }
 
   function capitalize(s) { return s ? s.charAt(0).toLocaleUpperCase(settings.language) + s.slice(1) : s; }
 
   function renderClock() {
     var now = new Date();
-    $("clock").textContent = timeParts(now);
+    var hm = hourMinute(now);
+    if (T().hour12) {
+      $("clock").innerHTML = ((hm.h % 12) || 12) + ":" + pad(hm.m) + '<span class="ampm">' + (hm.h < 12 ? "AM" : "PM") + "</span>";
+    } else {
+      $("clock").textContent = pad(hm.h) + ":" + pad(hm.m);
+    }
     var dateStr;
     try {
       dateStr = new Intl.DateTimeFormat(settings.language, { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(now);
@@ -111,7 +147,8 @@
   function renderPlace() {
     var l = currentLocation();
     $("place").hidden = !!l.isDefault;
-    $("place-name").textContent = l.isDefault ? "" : (l.label || l.name);
+    $("place-name").textContent = l.isDefault ? "" : cityLabel(l);
+    if (!l.isDefault) localizeCityName(l);
   }
 
   function renderLogo() {
@@ -183,7 +220,12 @@
     return T().windDirs[Math.round(deg / 45) % 8];
   }
 
-  function hhmm(isoLocal) { return isoLocal ? String(isoLocal).slice(11, 16) : ""; }
+  /* "2026-12-18T07:58" -> "07:58" oppure "7:58 AM" */
+  function hhmm(isoLocal) {
+    if (!isoLocal) return "";
+    var s = String(isoLocal);
+    return formatHM(parseInt(s.slice(11, 13), 10), parseInt(s.slice(14, 16), 10));
+  }
 
   function round(n) { return Math.round(n); }
 
@@ -304,6 +346,7 @@
     document.title = CFG.name || "Meteo";
     renderLangButtons();
     renderClock();
+    renderPlace();
     renderWeather();
     renderSettings();
   }
@@ -335,7 +378,7 @@
     $("set-days-label").textContent = t.forecastDays;
     $("set-awake-label").textContent = t.keepScreenOn;
     $("set-city-label").textContent = t.city;
-    $("set-city-name").textContent = currentLocation().name;
+    $("set-city-name").textContent = cityName(currentLocation());
     $("set-city-change").textContent = t.change;
     $("city-input").placeholder = t.citySearch;
     $("city-go").textContent = t.search;
@@ -479,9 +522,13 @@
           b.textContent = c.name;
           if (detail) { var sm = document.createElement("small"); sm.textContent = detail; b.appendChild(sm); }
           b.onclick = function () {
+            var names = {};
+            names[settings.language] = c.name;
             changeLocation({
+              id: c.id,
               name: c.name,
-              label: c.name + (c.country ? ", " + c.country : ""),
+              names: names,
+              countryCode: c.country_code || "",
               latitude: c.latitude,
               longitude: c.longitude,
               timezone: c.timezone || "auto"
@@ -494,8 +541,31 @@
       .catch(function () { cityMessage(T().searchError); });
   }
 
+  /* Nome della città nella lingua attuale (es. Parigi / Paris / Paris), chiesto
+     una volta sola a Open-Meteo e poi salvato */
+  var localizing = {};
+  function localizeCityName(l) {
+    var lang = settings.language;
+    if (!l.id || (l.names && l.names[lang]) || localizing[l.id + lang]) return;
+    localizing[l.id + lang] = true;
+    var key = (CFG.openMeteoApiKey || "").trim();
+    var host = key ? "https://customer-geocoding-api.open-meteo.com" : "https://geocoding-api.open-meteo.com";
+    fetch(host + "/v1/get?id=" + encodeURIComponent(l.id) + "&language=" + encodeURIComponent(lang) + (key ? "&apikey=" + encodeURIComponent(key) : ""))
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (c) {
+        if (!c || !c.name || settings.location !== l) return;
+        l.names = l.names || {};
+        l.names[lang] = c.name;
+        persist();
+        renderPlace();
+        renderSettings();
+      })
+      .catch(function () { /* resta il nome già salvato */ });
+  }
+
   /* Imposta una nuova città (null = torna a quella di config.js) e ricarica il meteo */
   function changeLocation(loc) {
+    if (loc && distanceKm(loc.latitude, loc.longitude, CFG.latitude, CFG.longitude) <= 5) loc = null;
     settings.location = loc;
     persist();
     weather = null;

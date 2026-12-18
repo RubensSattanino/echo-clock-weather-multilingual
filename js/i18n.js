@@ -11,6 +11,7 @@
 window.I18N = {
   it: {
     label: "IT",
+    hour12: false,   // orologio a 24 ore
     today: "Oggi",
     max: "Max",
     min: "Min",
@@ -63,6 +64,7 @@ window.I18N = {
 
   en: {
     label: "EN",
+    hour12: true,    // 12-hour clock with AM/PM
     today: "Today",
     max: "High",
     min: "Low",
@@ -115,6 +117,7 @@ window.I18N = {
 
   fr: {
     label: "FR",
+    hour12: false,
     today: "Aujourd'hui",
     max: "Max",
     min: "Min",
@@ -167,6 +170,7 @@ window.I18N = {
 
   de: {
     label: "DE",
+    hour12: false,
     today: "Heute",
     max: "Max",
     min: "Min",

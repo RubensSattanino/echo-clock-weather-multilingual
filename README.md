@@ -114,7 +114,9 @@ Guests switch language by tapping **IT · EN · FR · DE** at the bottom right. 
 1. in `js/i18n.js`, copy the `en: { … }` block, rename it `es` and translate the texts;
 2. in `config.js`, add `"es"` to `languages`.
 
-Day and month names are translated automatically by the browser.
+Day and month names are translated automatically by the browser, and so are country names (for example "Paris, France" in English, "Parigi, Francia" in Italian, "Paris, Frankreich" in German).
+
+**Time format:** English uses the 12-hour clock with AM/PM (8:30 PM); Italian, French and German use the 24-hour clock (20:30, and "20:30 Uhr" in German sentences). To change it, set `hour12` to `true` or `false` in that language's block in `js/i18n.js`.
 
 ## Publishing the page online
 
