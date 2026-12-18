@@ -2,15 +2,18 @@
 
 A full-screen clock and weather display for the **Amazon Echo Show**, in **Italian, English, French and German**. Built for **Hotel Parigi in Bordighera**, Italy.
 
+**Live site:** [hotel-parigi-weather-display.netlify.app](https://hotel-parigi-weather-display.netlify.app)
+
 ![Italian screen](docs/screenshot-it.jpg)
 
-This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser and kept on screen by a looping silent MP3. The code in this version was rewritten from scratch. Compared with the original it adds:
+This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser that can be kept on screen by a looping silent MP3. The code in this version was rewritten from scratch. Compared with the original it adds:
 
 - **4 languages** (IT, EN, FR, DE), switched with one tap on the screen;
 - a **3, 5 or 7-day forecast**;
 - support for **any location in the world**: you set latitude and longitude, no US ZIP code needed;
 - a **customizable logo**: just replace one image;
-- on-screen settings, with an optional PIN.
+- on-screen settings, with an optional PIN;
+- an optional **"Keep the screen always on"** setting.
 
 ---
 
@@ -39,6 +42,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - **7-day** forecast (or 3 or 5) with icon, high and low, and chance of rain
 - **IT / EN / FR / DE** buttons for guests, bottom right
 - Optional property logo
+- Optional "Keep the screen always on" setting (off by default)
 - Updates automatically every 15 minutes. If the connection drops, the last data stays on screen with the time it was updated
 - Fits the Echo Show 8, 11, 15 and 21, including portrait orientation
 - No tracking, no accounts, no external libraries
@@ -56,12 +60,12 @@ echo-clock-weather-multilingual/
 ├── css/
 │   └── style.css       styling
 ├── js/
-│   ├── app.js          clock, weather, settings, always-on screen
+│   ├── app.js          clock, weather, settings, keep-screen-on option
 │   ├── i18n.js         translations (IT, EN, FR, DE)
 │   └── icons.js        SVG weather icons
 ├── assets/
 │   ├── logo.png        logo (optional: if it is missing, nothing is shown)
-│   └── silent.mp3      1-second silent audio that keeps the screen on
+│   └── silent.mp3      1-second silent audio used by "Keep the screen always on"
 └── docs/               README images
 ```
 
@@ -81,6 +85,7 @@ Everything is set in **`config.js`**:
 | `showLanguageButtons` | `true` | Show the language buttons on screen |
 | `logo` | `"assets/logo.png"` | Path to the logo (`""` = no logo) |
 | `showLogo` | `true` | Logo visible on start-up |
+| `keepScreenOn` | `false` | Keep the screen always on with the silent audio ([see below](#keeping-the-screen-on)) |
 | `forecastDays` | `7` | Forecast days: `3`, `5` or `7` |
 | `temperatureUnit` | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
@@ -88,7 +93,7 @@ Everything is set in **`config.js`**:
 | `settingsPin` | `""` | PIN to open the settings (`""` = no PIN) |
 | `openMeteoApiKey` | `""` | Key for commercial use of Open-Meteo ([see below](#weather-data-license-important)) |
 
-Language, logo and number of days can also be changed on the screen. Choices made there override `config.js` and are saved on the Echo.
+Language, logo, keep-screen-on and number of days can also be changed on the screen. Choices made there override `config.js` and are saved on the Echo.
 
 ## Changing or removing the logo
 
@@ -130,9 +135,14 @@ The Echo Show needs to open the page from a web address. Two free options:
 
 1. On the Echo Show, open the **Silk** browser and go to the site's address.
 2. Bookmark it in Silk so you can reopen it with one tap.
-3. **Tap the screen once.** This starts the silent audio and switches to full screen. Until you tap, the message "Tap the screen to keep it always on" stays in the middle of the screen.
+3. Tap the screen once to switch to full screen.
 
-Why the silent audio? The Echo Show returns to its home screen after about 10 minutes without activity. A looping silent MP3 keeps the page "active", so it stays on screen. This is the same approach used by scottphelps' original project.
+### Keeping the screen on
+
+By default, the Echo Show returns to its home screen after about 10 minutes without activity. There are two ways to keep the page on screen:
+
+- **From the page settings:** turn on **"Keep the screen always on"**. The page then plays a looping silent MP3, so the Echo treats it as active and leaves it on screen. Browsers only allow audio after a touch, so the audio starts at the first tap on the screen (no message is shown). This is the same approach used by scottphelps' original project. The option is off by default; it can also be set with `keepScreenOn` in `config.js`.
+- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and leave the page option off, so no audio is needed. To check whether it works, leave the page open for more than 10 minutes.
 
 **MyPage skill (optional).** The free *MyPage* skill by XdreaM opens a web page by voice ("Alexa, open My Page"). It is currently only available for Alexa in English and German, so it is usually not available on an Echo set up in Italian. The page does not need it: a Silk bookmark is enough.
 
@@ -142,6 +152,7 @@ Tap the settings icon (two small sliders) at the bottom right. If you set a PIN 
 
 - change the language;
 - show or hide the logo;
+- turn "Keep the screen always on" on or off;
 - choose 3, 5 or 7 forecast days;
 - switch to full screen;
 - restore the values from `config.js`.
@@ -162,13 +173,13 @@ If in doubt, check the [Open-Meteo terms](https://open-meteo.com/en/terms) or wr
 
 - **Weather warnings**: the page does not show official warnings (for example ARPAL Liguria's), because there is no public service that can be read directly from the browser. For warnings: [allertaliguria.regione.liguria.it](https://allertaliguria.regione.liguria.it).
 - **Leaving the page**: if the Echo leaves the page (restart, update, calls), it returns to its home screen. Reopen the bookmark and tap the screen.
-- **After a restart**, one tap is needed again to start the silent audio: this is a browser rule and cannot be avoided.
+- **After a restart**, if "Keep the screen always on" is enabled, one tap is needed again to start the silent audio: this is a browser rule and cannot be avoided.
 - The settings PIN is a light lock, not real security.
 - Settings chosen on the screen are saved only on that device.
 
 ## Credits and license
 
-- Idea and "always-on screen" approach: **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**, itself based on a template by Mechanical Whispers.
+- Idea and "keep the screen on" approach: **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**, itself based on a template by Mechanical Whispers.
 - Weather data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Code in this repository: [MIT](LICENSE) license.
 - **The logo in `assets/logo.png` is a trademark of Hotel Parigi in Bordighera** and is not covered by the MIT license: anyone reusing the project for another property must replace it.

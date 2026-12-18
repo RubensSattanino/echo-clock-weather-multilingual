@@ -27,6 +27,11 @@ window.CONFIG = {
   logo: "assets/logo.png",
   showLogo: true,
 
+  // Schermo sempre acceso: riproduce in loop un audio muto, così l'Echo Show
+  // non torna alla schermata iniziale dopo circa 10 minuti. Spento di default:
+  // si può accendere qui o dalle impostazioni sullo schermo.
+  keepScreenOn: false,
+
   // Giorni di previsione mostrati in basso: 3, 5 o 7
   forecastDays: 7,
 

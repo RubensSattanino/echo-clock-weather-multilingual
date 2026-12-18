@@ -36,6 +36,7 @@
     return {
       language: LANGS.indexOf(CFG.defaultLanguage) >= 0 ? CFG.defaultLanguage : LANGS[0],
       showLogo: CFG.showLogo !== false,
+      keepScreenOn: CFG.keepScreenOn === true,
       forecastDays: [3, 5, 7].indexOf(CFG.forecastDays) >= 0 ? CFG.forecastDays : 7
     };
   }
@@ -284,7 +285,6 @@
     renderClock();
     renderWeather();
     renderSettings();
-    if (!$("tap-hint").hidden) $("tap-hint").textContent = T().tapToStart;
   }
 
   function renderLangButtons() {
@@ -312,6 +312,8 @@
     $("set-lang-label").textContent = t.language;
     $("set-logo-label").textContent = t.showLogo;
     $("set-days-label").textContent = t.forecastDays;
+    $("set-awake-label").textContent = t.keepScreenOn;
+    $("set-awake").setAttribute("aria-checked", settings.keepScreenOn ? "true" : "false");
     $("set-full").textContent = t.fullscreen;
     $("set-reset").textContent = t.reset;
     $("set-close").textContent = t.close;
@@ -386,57 +388,78 @@
       renderLogo();
       renderSettings();
     };
+    $("set-awake").onclick = function () {
+      settings.keepScreenOn = !settings.keepScreenOn;
+      persist();
+      renderSettings();
+      applyKeepAwake();   // il tocco sull'interruttore permette di avviare l'audio
+    };
     $("set-full").onclick = goFullscreen;
     $("set-reset").onclick = function () {
       remove(SETTINGS_KEY);
       settings = defaults();
       renderLogo();
+      applyKeepAwake();
       applyLanguage();
     };
   }
 
-  /* ---------- Schermo sempre acceso ---------- */
+  /* ---------- Schermo sempre acceso (facoltativo) ---------- */
   /*
    * L'Echo Show torna alla schermata iniziale dopo circa 10 minuti senza
-   * attività. Un MP3 muto in loop fa sembrare la pagina "attiva".
-   * Se il browser blocca la riproduzione automatica, serve un tocco.
+   * attività. Con l'opzione "Schermo sempre acceso" la pagina riproduce in
+   * loop un MP3 muto, così risulta "attiva" e resta sullo schermo.
+   * I browser permettono di avviare l'audio solo dopo un tocco: se all'avvio
+   * viene bloccato, parte al primo tocco sullo schermo, senza messaggi.
    */
 
-  function keepAwake() {
-    var audio = $("keep-awake");
-    audio.volume = 1;
-    var hint = $("tap-hint");
+  var audio = null;
+  var retryTimer = null;
 
-    function tryPlay() {
-      var p;
-      try { p = audio.play(); } catch (e) { p = null; }
-      if (p && typeof p.then === "function") {
-        p.then(function () { hint.hidden = true; })
-         .catch(function () { hint.textContent = T().tapToStart; hint.hidden = false; });
-      }
+  function tryPlay() {
+    if (!settings.keepScreenOn || !audio) return;
+    try {
+      var p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(function () { /* parte al prossimo tocco */ });
+    } catch (e) { /* ignora */ }
+  }
+
+  function wakeLock() {
+    if (settings.keepScreenOn && navigator.wakeLock && navigator.wakeLock.request) {
+      navigator.wakeLock.request("screen").catch(function () { /* non supportato */ });
     }
+  }
 
-    // Al primo tocco: riproduzione + schermo intero
-    document.addEventListener("pointerdown", function onFirstTouch() {
-      if (audio.paused) tryPlay();
+  function applyKeepAwake() {
+    if (!audio) return;
+    clearTimeout(retryTimer);
+    if (settings.keepScreenOn) {
+      tryPlay();
+      wakeLock();
+    } else {
+      audio.pause();
+    }
+  }
+
+  function initKeepAwake() {
+    audio = $("keep-awake");
+
+    // Al primo tocco: schermo intero e, se l'opzione è attiva, audio muto
+    document.addEventListener("pointerdown", function () {
+      if (settings.keepScreenOn && audio.paused) tryPlay();
       if (!document.fullscreenElement && !document.webkitFullscreenElement) goFullscreen();
     });
 
     // Se la riproduzione si interrompe (es. dopo un comando vocale), riprova
-    audio.addEventListener("pause", function () { setTimeout(tryPlay, 1500); });
+    audio.addEventListener("pause", function () {
+      if (settings.keepScreenOn) retryTimer = setTimeout(tryPlay, 1500);
+    });
 
-    // Wake Lock, dove il browser lo supporta
-    function wakeLock() {
-      if (navigator.wakeLock && navigator.wakeLock.request) {
-        navigator.wakeLock.request("screen").catch(function () { /* non supportato */ });
-      }
-    }
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") { wakeLock(); if (audio.paused) tryPlay(); }
     });
 
-    wakeLock();
-    tryPlay();
+    applyKeepAwake();
   }
 
   /* ---------- Avvio ---------- */
@@ -453,7 +476,7 @@
     applyLanguage();
     renderLogo();
     fetchWeather();
-    keepAwake();
+    initKeepAwake();
     // Aggiorna ogni minuto le scritte che dipendono dall'ora (es. "dati non aggiornati")
     setInterval(function () { if (weather) renderWeather(); }, 60000);
   }

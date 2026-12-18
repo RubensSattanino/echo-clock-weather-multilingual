@@ -44,9 +44,6 @@
     </footer>
   </main>
 
-  <!-- Avviso al primo avvio, se il browser blocca l'audio silenzioso -->
-  <div id="tap-hint" class="tap-hint" hidden></div>
-
   <!-- Impostazioni -->
   <div id="settings" class="modal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="set-title">
@@ -72,6 +69,10 @@
           </div>
         </div>
         <div class="set-row">
+          <span id="set-awake-label" class="set-label"></span>
+          <button id="set-awake" type="button" class="switch" role="switch" aria-checked="false"><span></span></button>
+        </div>
+        <div class="set-row">
           <span id="set-days-label" class="set-label"></span>
           <div id="set-days" class="seg"></div>
         </div>
@@ -85,7 +86,7 @@
     </div>
   </div>
 
-  <!-- Audio muto in loop: impedisce all'Echo Show di tornare alla home dopo ~10 minuti -->
+  <!-- Audio muto in loop (opzione "Schermo sempre acceso"): impedisce all'Echo Show di tornare alla home dopo ~10 minuti -->
   <audio id="keep-awake" src="assets/silent.mp3" loop preload="auto" playsinline></audio>
 
   <script src="config.js"></script>

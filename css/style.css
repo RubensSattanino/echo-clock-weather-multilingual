@@ -177,21 +177,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .gear svg { width: 2.2rem; height: 2.2rem; }
 
-/* ---------- Avviso "tocca lo schermo" ---------- */
-
-.tap-hint {
-  position: fixed;
-  left: 50%;
-  top: 54%;
-  transform: translate(-50%, -50%);
-  background: rgba(10, 16, 26, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 99rem;
-  padding: 1.2rem 2.4rem;
-  font-size: 2rem;
-  white-space: nowrap;
-}
-
 /* ---------- Impostazioni ---------- */
 
 .modal {
