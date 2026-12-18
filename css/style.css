@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   height: 100%;
   /* In basso resta spazio per il badge "Powered by Netlify" (piano gratuito),
      che Netlify mostra fisso nell'angolo in basso a destra */
-  padding: 4.4rem 5.6rem 7.2rem;
+  padding: 4.4rem 5.6rem 5.6rem;
   display: flex;
   flex-direction: column;
 }
@@ -45,9 +45,19 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   align-items: flex-start;
   gap: 4rem;
   min-height: 0;
+  margin-bottom: 2.4rem;   /* spazio fisso tra la parte alta e le schede dei giorni */
 }
 
-.left { display: flex; flex-direction: column; }
+/* La colonna di sinistra occupa tutta l'altezza disponibile: se lo spazio
+   non basta (per esempio con il nome della città), è il logo a rimpicciolirsi,
+   senza mai finire sopra le schede dei giorni */
+.left {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+}
 
 .clock {
   font-weight: 200;
@@ -74,13 +84,16 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 .logo {
   display: block;
+  flex: 0 1 17rem;
+  min-height: 0;
+  height: 17rem;
   width: 30rem;
-  max-height: 17rem;
   object-fit: contain;
-  object-position: left center;
+  object-position: left top;
   margin-top: 3.4rem;
   opacity: 0.95;
 }
+.place:not([hidden]) + .logo { margin-top: 2.4rem; }
 
 .now {
   display: flex;
