@@ -8,7 +8,9 @@ window.CONFIG = {
   // Nome mostrato nel titolo della pagina (e come testo alternativo del logo)
   name: "Hotel Parigi – Bordighera",
 
-  // Posizione per il meteo (Bordighera). Puoi copiare le coordinate da Google Maps.
+  // Città predefinita per il meteo. Puoi copiare le coordinate da Google Maps.
+  // Dalle impostazioni sullo schermo si può scegliere un'altra città.
+  city: "Bordighera",
   latitude: 43.7800,
   longitude: 7.6650,
   timezone: "Europe/Rome",

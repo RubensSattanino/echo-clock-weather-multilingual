@@ -10,7 +10,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 
 - **4 languages** (IT, EN, FR, DE), switched with one tap on the screen;
 - a **3, 5 or 7-day forecast**;
-- support for **any location in the world**: you set latitude and longitude, no US ZIP code needed;
+- support for **any location in the world**: you set latitude and longitude, or pick a city from the on-screen settings; no US ZIP code needed;
 - a **customizable logo**: just replace one image;
 - on-screen settings, with an optional PIN;
 - an optional **"Keep the screen always on"** setting.
@@ -41,6 +41,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - "Rain should stop / is expected around …" note, worked out from the hourly forecast
 - **7-day** forecast (or 3 or 5) with icon, high and low, and chance of rain
 - **IT / EN / FR / DE** buttons for guests, bottom right
+- City can be changed from the on-screen settings (search by name)
 - Optional property logo
 - Optional "Keep the screen always on" setting (off by default)
 - Updates automatically every 15 minutes. If the connection drops, the last data stays on screen with the time it was updated
@@ -78,8 +79,9 @@ Everything is set in **`config.js`**:
 | Option | Example | Description |
 |---|---|---|
 | `name` | `"Hotel Parigi – Bordighera"` | Page title and logo alt text |
-| `latitude`, `longitude` | `43.78`, `7.665` | Location for the weather (copy it from Google Maps) |
-| `timezone` | `"Europe/Rome"` | Time zone for the clock and the forecast |
+| `city` | `"Bordighera"` | Name of the default city |
+| `latitude`, `longitude` | `43.78`, `7.665` | Default location for the weather (copy it from Google Maps) |
+| `timezone` | `"Europe/Rome"` | Time zone for the clock and the default city's forecast |
 | `languages` | `["it","en","fr","de"]` | Available languages, in display order |
 | `defaultLanguage` | `"it"` | Language on start-up |
 | `showLanguageButtons` | `true` | Show the language buttons on screen |
@@ -93,7 +95,7 @@ Everything is set in **`config.js`**:
 | `settingsPin` | `""` | PIN to open the settings (`""` = no PIN) |
 | `openMeteoApiKey` | `""` | Key for commercial use of Open-Meteo ([see below](#weather-data-license-important)) |
 
-Language, logo, keep-screen-on and number of days can also be changed on the screen. Choices made there override `config.js` and are saved on the Echo.
+Language, city, logo, keep-screen-on and number of days can also be changed on the screen. Choices made there override `config.js` and are saved on the Echo.
 
 ## Changing or removing the logo
 
@@ -151,6 +153,7 @@ By default, the Echo Show returns to its home screen after about 10 minutes with
 Tap the settings icon (two small sliders) at the bottom right. If you set a PIN in `config.js`, you will be asked for it. From there you can:
 
 - change the language;
+- change the city: tap **Change**, type a name, tap **Search** and choose from the list. When a city other than the default is selected, its name appears under the date. **Default** goes back to the city in `config.js`. The clock always shows the local time of the device;
 - show or hide the logo;
 - turn "Keep the screen always on" on or off;
 - choose 3, 5 or 7 forecast days;

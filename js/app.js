@@ -37,6 +37,7 @@
       language: LANGS.indexOf(CFG.defaultLanguage) >= 0 ? CFG.defaultLanguage : LANGS[0],
       showLogo: CFG.showLogo !== false,
       keepScreenOn: CFG.keepScreenOn === true,
+      location: null,   // null = città di config.js; altrimenti { name, label, latitude, longitude, timezone }
       forecastDays: [3, 5, 7].indexOf(CFG.forecastDays) >= 0 ? CFG.forecastDays : 7
     };
   }
@@ -49,6 +50,17 @@
   if (LANGS.indexOf(settings.language) < 0) settings.language = LANGS[0];
 
   function persist() { save(SETTINGS_KEY, settings); }
+
+  /* Città in uso: quella scelta sullo schermo oppure quella di config.js */
+  function currentLocation() {
+    var l = settings.location;
+    if (l && typeof l.latitude === "number" && typeof l.longitude === "number") return l;
+    return { name: CFG.city || "", label: CFG.city || "", latitude: CFG.latitude, longitude: CFG.longitude, timezone: CFG.timezone || "auto", isDefault: true };
+  }
+  function locationKey() {
+    var l = currentLocation();
+    return Number(l.latitude).toFixed(3) + "," + Number(l.longitude).toFixed(3);
+  }
 
   function T() { return I18N[settings.language] || I18N.it; }
   function fmt(str, t) { return String(str).replace("{t}", t); }
@@ -94,6 +106,14 @@
 
   var logoAvailable = !!CFG.logo;
 
+  /* Nome della città sotto la data: compare solo se è stata scelta
+     una città diversa da quella di config.js */
+  function renderPlace() {
+    var l = currentLocation();
+    $("place").hidden = !!l.isDefault;
+    $("place-name").textContent = l.isDefault ? "" : (l.label || l.name);
+  }
+
   function renderLogo() {
     var img = $("logo");
     img.alt = CFG.name || "";
@@ -119,9 +139,9 @@
     var key = (CFG.openMeteoApiKey || "").trim();
     var host = key ? "https://customer-api.open-meteo.com" : "https://api.open-meteo.com";
     var params = {
-      latitude: CFG.latitude,
-      longitude: CFG.longitude,
-      timezone: CFG.timezone || "auto",
+      latitude: currentLocation().latitude,
+      longitude: currentLocation().longitude,
+      timezone: currentLocation().timezone || "auto",
       forecast_days: 8,
       current: "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
       hourly: "precipitation_probability,precipitation",
@@ -143,7 +163,7 @@
         weather = data;
         fetchedAt = Date.now();
         lastError = false;
-        save(CACHE_KEY, { data: data, fetchedAt: fetchedAt });
+        save(CACHE_KEY, { data: data, fetchedAt: fetchedAt, loc: locationKey() });
         renderWeather();
         refreshTimer = setTimeout(fetchWeather, Math.max(5, CFG.refreshMinutes || 15) * 60000);
       })
@@ -192,7 +212,8 @@
   function todayIndex(dates) {
     var today;
     try {
-      today = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      var wtz = (weather && weather.timezone) || tz;
+      today = new Intl.DateTimeFormat("en-CA", { timeZone: wtz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     } catch (e) {
       var n = new Date();
       today = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
@@ -313,6 +334,13 @@
     $("set-logo-label").textContent = t.showLogo;
     $("set-days-label").textContent = t.forecastDays;
     $("set-awake-label").textContent = t.keepScreenOn;
+    $("set-city-label").textContent = t.city;
+    $("set-city-name").textContent = currentLocation().name;
+    $("set-city-change").textContent = t.change;
+    $("city-input").placeholder = t.citySearch;
+    $("city-go").textContent = t.search;
+    $("city-default").textContent = t.defaultCity + (CFG.city ? " (" + CFG.city + ")" : "");
+    $("city-default").hidden = !!currentLocation().isDefault;
     $("set-awake").setAttribute("aria-checked", settings.keepScreenOn ? "true" : "false");
     $("set-full").textContent = t.fullscreen;
     $("set-reset").textContent = t.reset;
@@ -354,6 +382,7 @@
     $("pin-input").value = "";
     $("pin-step").hidden = !pin;
     $("set-body").hidden = !!pin;
+    closeCityPanel();
     renderSettings();
     if (pin) setTimeout(function () { $("pin-input").focus(); }, 50);
   }
@@ -395,13 +424,92 @@
       applyKeepAwake();   // il tocco sull'interruttore permette di avviare l'audio
     };
     $("set-full").onclick = goFullscreen;
+    $("set-city-change").onclick = function () {
+      var panel = $("city-panel");
+      if (panel.hidden) { panel.hidden = false; $("city-input").value = ""; $("city-input").focus(); }
+      else closeCityPanel();
+    };
+    $("city-go").onclick = searchCity;
+    $("city-input").onkeydown = function (e) { if (e.key === "Enter") searchCity(); };
+    $("city-default").onclick = function () { changeLocation(null); closeCityPanel(); };
     $("set-reset").onclick = function () {
+      var hadCustomCity = !!settings.location;
       remove(SETTINGS_KEY);
       settings = defaults();
       renderLogo();
       applyKeepAwake();
+      closeCityPanel();
+      if (hadCustomCity) changeLocation(null);
       applyLanguage();
     };
+  }
+
+  /* ---------- Cambio città (geocoding di Open-Meteo) ---------- */
+
+  function closeCityPanel() {
+    $("city-panel").hidden = true;
+    $("city-results").innerHTML = "";
+    $("city-msg").hidden = true;
+  }
+
+  function cityMessage(text) {
+    $("city-msg").textContent = text;
+    $("city-msg").hidden = !text;
+  }
+
+  function searchCity() {
+    var q = $("city-input").value.trim();
+    if (q.length < 2) return;
+    var key = (CFG.openMeteoApiKey || "").trim();
+    var host = key ? "https://customer-geocoding-api.open-meteo.com" : "https://geocoding-api.open-meteo.com";
+    var url = host + "/v1/search?count=6&format=json&language=" + encodeURIComponent(settings.language) +
+              "&name=" + encodeURIComponent(q) + (key ? "&apikey=" + encodeURIComponent(key) : "");
+    cityMessage("");
+    $("city-results").innerHTML = "";
+    fetch(url)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        var list = (data && data.results) || [];
+        if (!list.length) { cityMessage(T().noResults); return; }
+        var box = $("city-results");
+        list.forEach(function (c) {
+          var detail = [c.admin1, c.country].filter(function (x, i, a) { return x && a.indexOf(x) === i && x !== c.name; }).join(", ");
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = c.name;
+          if (detail) { var sm = document.createElement("small"); sm.textContent = detail; b.appendChild(sm); }
+          b.onclick = function () {
+            changeLocation({
+              name: c.name,
+              label: c.name + (c.country ? ", " + c.country : ""),
+              latitude: c.latitude,
+              longitude: c.longitude,
+              timezone: c.timezone || "auto"
+            });
+            closeCityPanel();
+          };
+          box.appendChild(b);
+        });
+      })
+      .catch(function () { cityMessage(T().searchError); });
+  }
+
+  /* Imposta una nuova città (null = torna a quella di config.js) e ricarica il meteo */
+  function changeLocation(loc) {
+    settings.location = loc;
+    persist();
+    weather = null;
+    fetchedAt = 0;
+    remove(CACHE_KEY);
+    $("days").innerHTML = "";
+    $("now-icon").innerHTML = "";
+    $("now-temp").textContent = "--";
+    $("now-hl").textContent = "";
+    ["chip-wind", "chip-hum", "chip-sun", "rain-note"].forEach(function (id) { $(id).hidden = true; });
+    renderPlace();
+    renderSettings();
+    renderWeather();
+    fetchWeather();
   }
 
   /* ---------- Schermo sempre acceso (facoltativo) ---------- */
@@ -466,7 +574,7 @@
 
   function init() {
     var cached = load(CACHE_KEY);
-    if (cached && cached.data && cached.data.current) {
+    if (cached && cached.data && cached.data.current && (cached.loc || locationKey()) === locationKey()) {
       weather = cached.data;
       fetchedAt = cached.fetchedAt || 0;
     }
@@ -475,6 +583,7 @@
     startClock();
     applyLanguage();
     renderLogo();
+    renderPlace();
     fetchWeather();
     initKeepAwake();
     // Aggiorna ogni minuto le scritte che dipendono dall'ora (es. "dati non aggiornati")

@@ -12,6 +12,10 @@
       <div class="left">
         <div id="clock" class="clock">--:--</div>
         <div id="date" class="date"></div>
+        <div id="place" class="place" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span id="place-name"></span>
+        </div>
         <img id="logo" class="logo" alt="" hidden>
       </div>
 
@@ -60,6 +64,22 @@
         <div class="set-row">
           <span id="set-lang-label" class="set-label"></span>
           <div id="set-langs" class="seg"></div>
+        </div>
+        <div class="set-row">
+          <span id="set-city-label" class="set-label"></span>
+          <div class="city-current">
+            <span id="set-city-name"></span>
+            <button id="set-city-change" type="button" class="btn small"></button>
+          </div>
+        </div>
+        <div id="city-panel" class="city-panel" hidden>
+          <div class="city-search">
+            <input id="city-input" type="text" autocomplete="off" spellcheck="false">
+            <button id="city-go" type="button" class="btn primary small"></button>
+            <button id="city-default" type="button" class="btn small"></button>
+          </div>
+          <div id="city-msg" class="set-hint" hidden></div>
+          <div id="city-results" class="city-results"></div>
         </div>
         <div class="set-row">
           <span id="set-logo-label" class="set-label"></span>
