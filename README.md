@@ -1,189 +1,174 @@
 # Echo Clock & Weather Multilingual
 
-Orologio e meteo a schermo intero per **Amazon Echo Show**, senza pubblicità, in **italiano, inglese, francese e tedesco**. Realizzato per l'**Hotel Parigi di Bordighera**.
+A full-screen clock and weather display for the **Amazon Echo Show**, in **Italian, English, French and German**. Built for **Hotel Parigi in Bordighera**, Italy.
 
-![Schermata in italiano](docs/screenshot-it.jpg)
+![Italian screen](docs/screenshot-it.jpg)
 
-> 🇬🇧 *English summary at the [end of this page](#english).*
+This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser and kept on screen by a looping silent MP3. The code in this version was rewritten from scratch. Compared with the original it adds:
 
-Il progetto si basa su **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. Da lì vengono l'idea e il metodo: una pagina web aperta nel browser dell'Echo Show, tenuta sempre accesa da un MP3 muto in loop. Il codice di questa versione è stato riscritto da zero. Rispetto all'originale cambia questo:
-
-- **4 lingue** (IT, EN, FR, DE), che si cambiano con un tocco sullo schermo;
-- **previsioni per 3, 5 o 7 giorni**;
-- funziona **in qualsiasi parte del mondo**: si indicano latitudine e longitudine, non serve un CAP americano;
-- **logo personalizzabile**: basta sostituire un'immagine;
-- impostazioni sullo schermo, protette da un PIN facoltativo.
+- **4 languages** (IT, EN, FR, DE), switched with one tap on the screen;
+- a **3, 5 or 7-day forecast**;
+- support for **any location in the world**: you set latitude and longitude, no US ZIP code needed;
+- a **customizable logo**: just replace one image;
+- on-screen settings, with an optional PIN.
 
 ---
 
-## Indice
+## Contents
 
-- [Funzionalità](#funzionalità)
-- [Struttura dei file](#struttura-dei-file)
-- [Configurazione](#configurazione)
-- [Cambiare o togliere il logo](#cambiare-o-togliere-il-logo)
-- [Lingue](#lingue)
-- [Pubblicare la pagina online](#pubblicare-la-pagina-online)
-- [Aprire la pagina sull'Echo Show](#aprire-la-pagina-sullecho-show)
-- [Impostazioni sullo schermo](#impostazioni-sullo-schermo)
-- [Licenza dei dati meteo (importante)](#licenza-dei-dati-meteo-importante)
-- [Limiti noti](#limiti-noti)
-- [Crediti e licenza](#crediti-e-licenza)
-- [English](#english)
+- [Features](#features)
+- [File structure](#file-structure)
+- [Configuration](#configuration)
+- [Changing or removing the logo](#changing-or-removing-the-logo)
+- [Languages](#languages)
+- [Publishing the page online](#publishing-the-page-online)
+- [Opening the page on the Echo Show](#opening-the-page-on-the-echo-show)
+- [On-screen settings](#on-screen-settings)
+- [Weather data license (important)](#weather-data-license-important)
+- [Known limitations](#known-limitations)
+- [Credits and license](#credits-and-license)
 
 ---
 
-## Funzionalità
+## Features
 
-- Orologio grande e data nella lingua scelta
-- Meteo attuale: icona (diurna o notturna), temperatura, descrizione, massima e minima, temperatura percepita
-- Vento con direzione, umidità, orari di alba e tramonto
-- Avviso "la pioggia smette / inizia verso le …", calcolato sulle previsioni orarie
-- Previsione di **7 giorni** (oppure 3 o 5) con icona, massima e minima e probabilità di pioggia
-- Pulsanti **IT / EN / FR / DE** per gli ospiti, in basso a destra
-- Logo della struttura, facoltativo
-- Aggiornamento automatico ogni 15 minuti. Senza connessione resta visibile l'ultimo dato, con l'indicazione dell'ora
-- Si adatta a Echo Show 8, 11, 15 e 21, anche in verticale
-- Nessuna pubblicità, nessun tracciamento, nessun account, nessuna libreria esterna
+- Large clock and date in the selected language
+- Current weather: icon (day or night), temperature, description, high and low, feels-like temperature
+- Wind with direction, humidity, sunrise and sunset times
+- "Rain should stop / is expected around …" note, worked out from the hourly forecast
+- **7-day** forecast (or 3 or 5) with icon, high and low, and chance of rain
+- **IT / EN / FR / DE** buttons for guests, bottom right
+- Optional property logo
+- Updates automatically every 15 minutes. If the connection drops, the last data stays on screen with the time it was updated
+- Fits the Echo Show 8, 11, 15 and 21, including portrait orientation
+- No tracking, no accounts, no external libraries
 
-| Inglese | Francese | Tedesco |
+| English | French | German |
 |---|---|---|
 | ![EN](docs/screenshot-en.jpg) | ![FR](docs/screenshot-fr.jpg) | ![DE](docs/screenshot-de.jpg) |
 
-## Struttura dei file
+## File structure
 
 ```
 echo-clock-weather-multilingual/
-├── index.html          struttura della pagina
-├── config.js           ← l'unico file da modificare
+├── index.html          page structure
+├── config.js           ← the only file you need to edit
 ├── css/
-│   └── style.css       grafica
+│   └── style.css       styling
 ├── js/
-│   ├── app.js          orologio, meteo, impostazioni, schermo sempre acceso
-│   ├── i18n.js         traduzioni (IT, EN, FR, DE)
-│   └── icons.js        icone meteo in SVG
+│   ├── app.js          clock, weather, settings, always-on screen
+│   ├── i18n.js         translations (IT, EN, FR, DE)
+│   └── icons.js        SVG weather icons
 ├── assets/
-│   ├── logo.png        logo (facoltativo: se manca, non viene mostrato)
-│   └── silent.mp3      audio muto di 1 secondo che tiene acceso lo schermo
-└── docs/               immagini del README
+│   ├── logo.png        logo (optional: if it is missing, nothing is shown)
+│   └── silent.mp3      1-second silent audio that keeps the screen on
+└── docs/               README images
 ```
 
-È tutto HTML, CSS e JavaScript: non serve installare né compilare niente.
+It is all plain HTML, CSS and JavaScript: nothing to install or build.
 
-## Configurazione
+## Configuration
 
-Tutto si regola in **`config.js`**:
+Everything is set in **`config.js`**:
 
-| Opzione | Esempio | Descrizione |
+| Option | Example | Description |
 |---|---|---|
-| `name` | `"Hotel Parigi – Bordighera"` | Titolo della pagina e testo alternativo del logo |
-| `latitude`, `longitude` | `43.78`, `7.665` | Posizione per il meteo (si copia da Google Maps) |
-| `timezone` | `"Europe/Rome"` | Fuso orario dell'orologio e delle previsioni |
-| `languages` | `["it","en","fr","de"]` | Lingue disponibili e loro ordine |
-| `defaultLanguage` | `"it"` | Lingua all'avvio |
-| `showLanguageButtons` | `true` | Mostra i pulsanti lingua sullo schermo |
-| `logo` | `"assets/logo.png"` | Percorso del logo (`""` = nessun logo) |
-| `showLogo` | `true` | Logo visibile all'avvio |
-| `forecastDays` | `7` | Giorni di previsione: `3`, `5` o `7` |
-| `temperatureUnit` | `"celsius"` | `"celsius"` o `"fahrenheit"` |
-| `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` o `"kn"` |
-| `refreshMinutes` | `15` | Ogni quanti minuti aggiornare il meteo |
-| `settingsPin` | `""` | PIN per aprire le impostazioni (`""` = nessun PIN) |
-| `openMeteoApiKey` | `""` | Chiave per l'uso commerciale di Open-Meteo ([vedi sotto](#licenza-dei-dati-meteo-importante)) |
+| `name` | `"Hotel Parigi – Bordighera"` | Page title and logo alt text |
+| `latitude`, `longitude` | `43.78`, `7.665` | Location for the weather (copy it from Google Maps) |
+| `timezone` | `"Europe/Rome"` | Time zone for the clock and the forecast |
+| `languages` | `["it","en","fr","de"]` | Available languages, in display order |
+| `defaultLanguage` | `"it"` | Language on start-up |
+| `showLanguageButtons` | `true` | Show the language buttons on screen |
+| `logo` | `"assets/logo.png"` | Path to the logo (`""` = no logo) |
+| `showLogo` | `true` | Logo visible on start-up |
+| `forecastDays` | `7` | Forecast days: `3`, `5` or `7` |
+| `temperatureUnit` | `"celsius"` | `"celsius"` or `"fahrenheit"` |
+| `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
+| `refreshMinutes` | `15` | How often to update the weather, in minutes |
+| `settingsPin` | `""` | PIN to open the settings (`""` = no PIN) |
+| `openMeteoApiKey` | `""` | Key for commercial use of Open-Meteo ([see below](#weather-data-license-important)) |
 
-Lingua, logo e numero di giorni si possono cambiare anche dallo schermo: le scelte fatte lì hanno la precedenza su `config.js` e restano salvate sull'Echo.
+Language, logo and number of days can also be changed on the screen. Choices made there override `config.js` and are saved on the Echo.
 
-## Cambiare o togliere il logo
+## Changing or removing the logo
 
-- **Per cambiarlo**: sostituisci `assets/logo.png` con la nuova immagine, tenendo lo stesso nome, e ricarica il sito. Sullo sfondo scuro funziona meglio un **PNG bianco con sfondo trasparente**, largo almeno 600 px.
-- **Per toglierlo del tutto**: cancella `assets/logo.png`, oppure scrivi `logo: ""` in `config.js`. Se l'immagine non c'è, la pagina non mostra niente al suo posto.
-- **Per nasconderlo dallo schermo**: Impostazioni → *Mostra il logo* → spento. Se il file manca, nelle impostazioni compare l'avviso "Nessuna immagine del logo trovata".
+- **To change it**: replace `assets/logo.png` with the new image, keeping the same file name, and reload the site. A **white PNG with a transparent background**, at least 600 px wide, works best on the dark background.
+- **To remove it completely**: delete `assets/logo.png`, or set `logo: ""` in `config.js`. If the image is missing, the page shows nothing in its place.
+- **To hide it from the screen**: Settings → *Show the logo* → off. If the file is missing, the settings show the warning "No logo image found".
 
-![Senza logo](docs/screenshot-no-logo.jpg)
+![Without logo](docs/screenshot-no-logo.jpg)
 
-## Lingue
+## Languages
 
-Gli ospiti cambiano lingua toccando **IT · EN · FR · DE** in basso a destra. Si può anche forzare la lingua dall'indirizzo, per esempio `https://tuo-sito.netlify.app/?lang=de`.
+Guests switch language by tapping **IT · EN · FR · DE** at the bottom right. You can also force a language in the address, for example `https://your-site.netlify.app/?lang=de`.
 
-**Per aggiungere una lingua** (per esempio lo spagnolo):
+**To add a language** (for example Spanish):
 
-1. in `js/i18n.js` copia il blocco `en: { … }`, rinominalo `es` e traduci i testi;
-2. in `config.js` aggiungi `"es"` a `languages`.
+1. in `js/i18n.js`, copy the `en: { … }` block, rename it `es` and translate the texts;
+2. in `config.js`, add `"es"` to `languages`.
 
-I nomi dei giorni e dei mesi vengono tradotti automaticamente dal browser.
+Day and month names are translated automatically by the browser.
 
-## Pubblicare la pagina online
+## Publishing the page online
 
-L'Echo Show deve poter aprire la pagina da un indirizzo web. Due possibilità gratuite:
+The Echo Show needs to open the page from a web address. Two free options:
 
-**Netlify Drop (la più semplice)**
+**Netlify Drop (the easiest)**
 
-1. Crea un account gratuito su [netlify.com](https://www.netlify.com). Senza account il sito viene cancellato dopo poco tempo.
-2. Vai su [app.netlify.com/drop](https://app.netlify.com/drop) e trascina l'intera cartella del progetto.
-3. Netlify ti dà un indirizzo, tipo `https://qualcosa.netlify.app`. Puoi rinominarlo dalle impostazioni del sito.
-4. Per aggiornare il sito, trascina di nuovo la cartella nella sezione *Deploys* del sito.
+1. Create a free account at [netlify.com](https://www.netlify.com). Without an account the site is deleted after a short time.
+2. Go to [app.netlify.com/drop](https://app.netlify.com/drop) and drag in the whole project folder.
+3. Netlify gives you an address such as `https://something.netlify.app`. You can rename it in the site settings.
+4. To update the site, drag the folder again into the site's *Deploys* section.
 
 **GitHub Pages**
 
-1. Nella repository vai su *Settings → Pages*.
-2. Come *Source* scegli `Deploy from a branch`, branch `main`, cartella `/ (root)`.
-3. Dopo un minuto la pagina è su `https://<utente>.github.io/echo-clock-weather-multilingual/`. Con un account GitHub gratuito, Pages funziona solo se la repository è pubblica.
+1. In the repository, go to *Settings → Pages*.
+2. Under *Source* choose `Deploy from a branch`, branch `main`, folder `/ (root)`.
+3. After a minute the page is at `https://<user>.github.io/echo-clock-weather-multilingual/`. On a free GitHub account, Pages only works if the repository is public.
 
-## Aprire la pagina sull'Echo Show
+## Opening the page on the Echo Show
 
-1. Sull'Echo Show apri il browser **Silk** e vai all'indirizzo del sito.
-2. Salvalo nei segnalibri di Silk, così lo riapri con un tocco.
-3. **Tocca lo schermo una volta.** Così parte l'audio muto e si attiva lo schermo intero. Finché non tocchi, in mezzo allo schermo resta l'avviso "Tocca lo schermo per tenerlo sempre acceso".
+1. On the Echo Show, open the **Silk** browser and go to the site's address.
+2. Bookmark it in Silk so you can reopen it with one tap.
+3. **Tap the screen once.** This starts the silent audio and switches to full screen. Until you tap, the message "Tap the screen to keep it always on" stays in the middle of the screen.
 
-Perché serve l'audio muto? L'Echo Show torna alla schermata iniziale (con la pubblicità) dopo circa 10 minuti senza attività. Un MP3 muto in loop fa risultare la pagina "attiva", e lei resta sullo schermo. Il metodo è quello del progetto originale di scottphelps.
+Why the silent audio? The Echo Show returns to its home screen after about 10 minutes without activity. A looping silent MP3 keeps the page "active", so it stays on screen. This is the same approach used by scottphelps' original project.
 
-**Skill MyPage (facoltativa).** La skill gratuita *MyPage* di XdreaM apre una pagina web con la voce ("Alexa, open My Page"). Al momento esiste solo per Alexa in inglese e in tedesco, quindi su un Echo configurato in italiano di solito non è disponibile. Per far funzionare questa pagina non è necessaria: basta il segnalibro di Silk.
+**MyPage skill (optional).** The free *MyPage* skill by XdreaM opens a web page by voice ("Alexa, open My Page"). It is currently only available for Alexa in English and German, so it is usually not available on an Echo set up in Italian. The page does not need it: a Silk bookmark is enough.
 
-## Impostazioni sullo schermo
+## On-screen settings
 
-Tocca l'icona delle impostazioni (due piccoli cursori) in basso a destra. Se in `config.js` hai impostato un PIN, ti viene chiesto. Da qui puoi:
+Tap the settings icon (two small sliders) at the bottom right. If you set a PIN in `config.js`, you will be asked for it. From there you can:
 
-- cambiare la lingua;
-- mostrare o nascondere il logo;
-- scegliere 3, 5 o 7 giorni di previsione;
-- attivare lo schermo intero;
-- ripristinare i valori di `config.js`.
+- change the language;
+- show or hide the logo;
+- choose 3, 5 or 7 forecast days;
+- switch to full screen;
+- restore the values from `config.js`.
 
-![Impostazioni](docs/screenshot-settings.jpg)
+![Settings](docs/screenshot-settings.jpg)
 
-## Licenza dei dati meteo (importante)
+## Weather data license (important)
 
-I dati meteo vengono da [Open-Meteo](https://open-meteo.com), che usa i modelli dei servizi meteorologici nazionali.
+Weather data comes from [Open-Meteo](https://open-meteo.com), which uses the models of national weather services.
 
-- L'API **gratuita** di Open-Meteo è riservata all'**uso non commerciale**.
-- Una struttura ricettiva che mostra il meteo ai clienti potrebbe essere considerata **uso commerciale**. In quel caso serve un [abbonamento API di Open-Meteo](https://open-meteo.com/en/pricing). Ottenuta la chiave, scrivila in `config.js`, alla voce `openMeteoApiKey`: la pagina passerà da sola al server commerciale (`customer-api.open-meteo.com`).
-- In entrambi i casi i dati sono sotto licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Per questo in basso a sinistra compare sempre "Dati meteo: Open-Meteo": non toglierlo.
+- Open-Meteo's **free** API is for **non-commercial use** only.
+- A hotel showing the weather to its guests may count as **commercial use**. In that case you need an [Open-Meteo API subscription](https://open-meteo.com/en/pricing). Once you have the key, put it in `config.js` under `openMeteoApiKey`: the page switches to the commercial server (`customer-api.open-meteo.com`) on its own.
+- Either way, the data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). That is why "Weather data: Open-Meteo" is always shown at the bottom left: do not remove it.
 
-Se hai dubbi, controlla i [termini di Open-Meteo](https://open-meteo.com/en/terms) o scrivi a info@open-meteo.com.
+If in doubt, check the [Open-Meteo terms](https://open-meteo.com/en/terms) or write to info@open-meteo.com.
 
-## Limiti noti
+## Known limitations
 
-- **Allerte meteo**: la pagina non mostra le allerte ufficiali (per esempio quelle di ARPAL Liguria), perché non esiste un servizio pubblico che si possa leggere direttamente dal browser. Per le allerte: [allertaliguria.regione.liguria.it](https://allertaliguria.regione.liguria.it).
-- **Pubblicità Amazon**: questa pagina non ne ha. Se però l'Echo esce dalla pagina (riavvio, aggiornamento, chiamate) torna alla schermata di Amazon. Riapri il segnalibro e tocca lo schermo.
-- **Dopo un riavvio** serve di nuovo un tocco per far partire l'audio muto: è una regola dei browser, non si può evitare.
-- Il PIN delle impostazioni è una protezione leggera, non una vera sicurezza.
-- Le impostazioni scelte sullo schermo restano salvate solo su quel dispositivo.
+- **Weather warnings**: the page does not show official warnings (for example ARPAL Liguria's), because there is no public service that can be read directly from the browser. For warnings: [allertaliguria.regione.liguria.it](https://allertaliguria.regione.liguria.it).
+- **Leaving the page**: if the Echo leaves the page (restart, update, calls), it returns to its home screen. Reopen the bookmark and tap the screen.
+- **After a restart**, one tap is needed again to start the silent audio: this is a browser rule and cannot be avoided.
+- The settings PIN is a light lock, not real security.
+- Settings chosen on the screen are saved only on that device.
 
-## Crediti e licenza
+## Credits and license
 
-- Idea e metodo dello "schermo sempre acceso": **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**, basato a sua volta su un modello di Mechanical Whispers.
-- Dati meteo: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
-- Codice di questa repository: licenza [MIT](LICENSE).
-- **Il logo in `assets/logo.png` è un marchio dell'Hotel Parigi di Bordighera** e non rientra nella licenza MIT: chi riusa il progetto per un'altra struttura deve sostituirlo.
-
----
-
-## English
-
-**Echo Clock & Weather Multilingual** is an ad-free full-screen clock and weather page for the Amazon Echo Show, in Italian, English, French and German, made for Hotel Parigi in Bordighera (Italy). It is based on [scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather): the idea (a web page opened in the Echo's Silk browser and kept on screen by a looping silent MP3) comes from there, and the code has been rewritten.
-
-- **Setup:** edit `config.js` (coordinates, time zone, languages, logo, forecast days, optional settings PIN), then host the folder with Netlify Drop or GitHub Pages. Open the URL in Silk on the Echo, bookmark it, and tap the screen once to start the silent audio and go full screen.
-- **Logo:** replace `assets/logo.png` (a white PNG with a transparent background works best). Delete it, or set `logo: ""`, to show no logo. It can also be hidden from the on-screen settings.
-- **Languages:** guests switch with the IT/EN/FR/DE buttons, or you can add `?lang=en` to the URL. To add a language, copy a block in `js/i18n.js` and add its code to `languages`.
-- **Weather data:** [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Its free API is for non-commercial use only. For commercial use, such as a hotel display, get an API subscription and set `openMeteoApiKey`.
-- **License:** code under MIT. The Hotel Parigi logo is a trademark of its owner and is not covered by the license.
+- Idea and "always-on screen" approach: **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**, itself based on a template by Mechanical Whispers.
+- Weather data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+- Code in this repository: [MIT](LICENSE) license.
+- **The logo in `assets/logo.png` is a trademark of Hotel Parigi in Bordighera** and is not covered by the MIT license: anyone reusing the project for another property must replace it.
