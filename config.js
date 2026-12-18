@@ -11,6 +11,7 @@ window.CONFIG = {
   // Città predefinita per il meteo. Puoi copiare le coordinate da Google Maps.
   // Dalle impostazioni sullo schermo si può scegliere un'altra città.
   city: "Bordighera",
+  countryCode: "IT",   // codice del paese (IT, FR, DE…): il nome del paese viene tradotto in ogni lingua
   latitude: 43.7800,
   longitude: 7.6650,
   timezone: "Europe/Rome",
@@ -30,9 +31,9 @@ window.CONFIG = {
   showLogo: true,
 
   // Schermo sempre acceso: riproduce in loop un audio muto, così l'Echo Show
-  // non torna alla schermata iniziale dopo circa 10 minuti. Spento di default:
-  // si può accendere qui o dalle impostazioni sullo schermo.
-  keepScreenOn: false,
+  // non torna alla schermata iniziale dopo circa 10 minuti. Acceso di default:
+  // si può spegnere qui o dalle impostazioni sullo schermo.
+  keepScreenOn: true,
 
   // Giorni di previsione mostrati in basso: 3, 5 o 7
   forecastDays: 7,

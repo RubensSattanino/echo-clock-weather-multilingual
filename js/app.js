@@ -36,13 +36,22 @@
     return {
       language: LANGS.indexOf(CFG.defaultLanguage) >= 0 ? CFG.defaultLanguage : LANGS[0],
       showLogo: CFG.showLogo !== false,
-      keepScreenOn: CFG.keepScreenOn === true,
+      keepScreenOn: CFG.keepScreenOn !== false,
+      v: 2,
       location: null,   // null = città di config.js; altrimenti { name, label, latitude, longitude, timezone }
       forecastDays: [3, 5, 7].indexOf(CFG.forecastDays) >= 0 ? CFG.forecastDays : 7
     };
   }
 
-  var settings = Object.assign(defaults(), load(SETTINGS_KEY) || {});
+  // Versione delle impostazioni salvate: quando cambia un valore predefinito,
+  // le scelte salvate con la versione precedente per quel valore vengono ignorate
+  var SETTINGS_VERSION = 2;
+  var stored = load(SETTINGS_KEY) || {};
+  if (stored.v !== SETTINGS_VERSION) {
+    delete stored.keepScreenOn;   // v2: "Schermo sempre acceso" ora è attivo di default
+    stored.v = SETTINGS_VERSION;
+  }
+  var settings = Object.assign(defaults(), stored);
 
   // ?lang=en nell'indirizzo forza una lingua (utile con più pagine in MyPage)
   var urlLang = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
@@ -62,7 +71,7 @@
     // Una città a meno di 5 km da quella di config.js conta come la città predefinita
     if (l && typeof l.latitude === "number" && typeof l.longitude === "number" &&
         distanceKm(l.latitude, l.longitude, CFG.latitude, CFG.longitude) > 5) return l;
-    return { name: CFG.city || "", latitude: CFG.latitude, longitude: CFG.longitude, timezone: CFG.timezone || "auto", isDefault: true };
+    return { name: CFG.city || "", countryCode: CFG.countryCode || "", latitude: CFG.latitude, longitude: CFG.longitude, timezone: CFG.timezone || "auto", isDefault: true };
   }
 
   /* Nome della città e del paese nella lingua attuale */
@@ -146,8 +155,9 @@
      una città diversa da quella di config.js */
   function renderPlace() {
     var l = currentLocation();
-    $("place").hidden = !!l.isDefault;
-    $("place-name").textContent = l.isDefault ? "" : cityLabel(l);
+    var label = cityLabel(l);
+    $("place").hidden = !label;
+    $("place-name").textContent = label;
     if (!l.isDefault) localizeCityName(l);
   }
 

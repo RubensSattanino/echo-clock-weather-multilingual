@@ -13,7 +13,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - support for **any location in the world**: you set latitude and longitude, or pick a city from the on-screen settings; no US ZIP code needed;
 - a **customizable logo**: just replace one image;
 - on-screen settings, with an optional PIN;
-- an optional **"Keep the screen always on"** setting.
+- a **"Keep the screen always on"** setting, on by default.
 
 ---
 
@@ -43,7 +43,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - **IT / EN / FR / DE** buttons for guests, bottom right
 - City can be changed from the on-screen settings (search by name)
 - Optional property logo
-- Optional "Keep the screen always on" setting (off by default)
+- "Keep the screen always on" setting (on by default, can be turned off)
 - Updates automatically every 15 minutes. If the connection drops, the last data stays on screen with the time it was updated
 - Fits the Echo Show 8, 11, 15 and 21, including portrait orientation
 - No tracking, no accounts, no external libraries
@@ -80,6 +80,7 @@ Everything is set in **`config.js`**:
 |---|---|---|
 | `name` | `"Hotel Parigi – Bordighera"` | Page title and logo alt text |
 | `city` | `"Bordighera"` | Name of the default city |
+| `countryCode` | `"IT"` | Country of the default city (two-letter code); its name is translated into each language |
 | `latitude`, `longitude` | `43.78`, `7.665` | Default location for the weather (copy it from Google Maps) |
 | `timezone` | `"Europe/Rome"` | Time zone for the clock and the default city's forecast |
 | `languages` | `["it","en","fr","de"]` | Available languages, in display order |
@@ -87,7 +88,7 @@ Everything is set in **`config.js`**:
 | `showLanguageButtons` | `true` | Show the language buttons on screen |
 | `logo` | `"assets/logo.png"` | Path to the logo (`""` = no logo) |
 | `showLogo` | `true` | Logo visible on start-up |
-| `keepScreenOn` | `false` | Keep the screen always on with the silent audio ([see below](#keeping-the-screen-on)) |
+| `keepScreenOn` | `true` | Keep the screen always on with the silent audio ([see below](#keeping-the-screen-on)) |
 | `forecastDays` | `7` | Forecast days: `3`, `5` or `7` |
 | `temperatureUnit` | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
@@ -145,8 +146,8 @@ The Echo Show needs to open the page from a web address. Two free options:
 
 By default, the Echo Show returns to its home screen after about 10 minutes without activity. There are two ways to keep the page on screen:
 
-- **From the page settings:** turn on **"Keep the screen always on"**. The page then plays a looping silent MP3, so the Echo treats it as active and leaves it on screen. Browsers only allow audio after a touch, so the audio starts at the first tap on the screen (no message is shown). This is the same approach used by scottphelps' original project. The option is off by default; it can also be set with `keepScreenOn` in `config.js`.
-- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and leave the page option off, so no audio is needed. To check whether it works, leave the page open for more than 10 minutes.
+- **From the page settings:** turn on **"Keep the screen always on"**. The page then plays a looping silent MP3, so the Echo treats it as active and leaves it on screen. Browsers only allow audio after a touch, so the audio starts at the first tap on the screen (no message is shown). This is the same approach used by scottphelps' original project. The option is on by default; it can be turned off on the screen or with `keepScreenOn: false` in `config.js`.
+- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and turn the page option off, so no audio is needed. To check whether it works, leave the page open for more than 10 minutes.
 
 **MyPage skill (optional).** The free *MyPage* skill by XdreaM opens a web page by voice ("Alexa, open My Page"). It is currently only available for Alexa in English and German, so it is usually not available on an Echo set up in Italian. The page does not need it: a Silk bookmark is enough.
 
@@ -155,7 +156,7 @@ By default, the Echo Show returns to its home screen after about 10 minutes with
 Tap the settings icon (two small sliders) at the bottom right. If you set a PIN in `config.js`, you will be asked for it. From there you can:
 
 - change the language;
-- change the city: tap **Change**, type a name, tap **Search** and choose from the list. When a city other than the default is selected, its name appears under the date. **Default** goes back to the city in `config.js`. The clock always shows the local time of the device;
+- change the city: tap **Change**, type a name, tap **Search** and choose from the list. The city and its country are always shown under the date, translated into the selected language (for example "Bordighera, Italia" / "Bordighera, Italy"). **Default** goes back to the city in `config.js`. The clock always shows the local time of the device;
 - show or hide the logo;
 - turn "Keep the screen always on" on or off;
 - choose 3, 5 or 7 forecast days;
