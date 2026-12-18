@@ -66,6 +66,7 @@ echo-clock-weather-multilingual/
 │   └── icons.js        SVG weather icons
 ├── assets/
 │   ├── logo.png        logo (optional: if it is missing, nothing is shown)
+│   ├── icons/          bookmark and browser-tab icons (with favicon.ico and manifest.webmanifest)
 │   └── silent.mp3      1-second silent audio used by "Keep the screen always on"
 └── docs/               README images
 ```
@@ -105,6 +106,8 @@ Language, city, logo, keep-screen-on and number of days can also be changed on t
 - **To hide it from the screen**: Settings → *Show the logo* → off. If the file is missing, the settings show the warning "No logo image found".
 
 ![Without logo](docs/screenshot-no-logo.jpg)
+
+**Bookmark icon:** the icon shown for the Silk bookmark and in the browser tab is in `assets/icons/` (plus `favicon.ico` in the main folder). To use another property's icon, replace those files with images of the same names and sizes.
 
 ## Languages
 
