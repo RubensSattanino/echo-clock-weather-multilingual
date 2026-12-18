@@ -1,0 +1,290 @@
+/*
+ * Echo Clock & Weather Multilingual – stile
+ * Il layout è disegnato per 1280x800 e si adatta a qualsiasi schermo:
+ * 1rem = 10px a 1280x800 (Echo Show 8), scala su Echo Show 11 / 15 / 21.
+ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: min(1.25vh, 0.78125vw);
+  -webkit-text-size-adjust: 100%;
+}
+
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+body {
+  font-family: "Inter", "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #eef2f7;
+  background: radial-gradient(ellipse at 20% 0%, #24364f 0%, #121c2b 55%, #0b111b 100%);
+  background-color: #0b111b;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+[hidden] { display: none !important; }
+
+#app {
+  height: 100%;
+  padding: 4.4rem 5.6rem 3.2rem;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Parte alta: orologio + meteo attuale ---------- */
+
+.top {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4rem;
+  min-height: 0;
+}
+
+.left { display: flex; flex-direction: column; }
+
+.clock {
+  font-weight: 200;
+  font-size: 19.6rem;
+  line-height: 0.9;
+  letter-spacing: -0.4rem;
+}
+
+.date {
+  font-size: 3.4rem;
+  color: #c8d3e2;
+  margin-top: 1.8rem;
+}
+
+.logo {
+  display: block;
+  width: 30rem;
+  max-height: 17rem;
+  object-fit: contain;
+  object-position: left center;
+  margin-top: 3.4rem;
+  opacity: 0.95;
+}
+
+.now {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.now-main { display: flex; align-items: center; gap: 1.8rem; }
+
+.now-icon svg { width: 13rem; height: 13rem; display: block; }
+
+.now-temp {
+  font-size: 12rem;
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.now-temp sup { font-size: 5.2rem; vertical-align: top; position: relative; top: 1.4rem; }
+
+.now-desc { font-size: 3rem; margin-top: 0.4rem; }
+
+.now-hl { font-size: 2.4rem; color: #c8d3e2; margin-top: 0.6rem; }
+.now-hl b { font-weight: 600; color: #fff; }
+
+.chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 1rem; margin-top: 1.6rem; }
+
+.chip {
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 99rem;
+  padding: 0.8rem 1.6rem;
+  font-size: 1.9rem;
+  color: #d5deea;
+  white-space: nowrap;
+}
+
+.rain-note { margin-top: 1.4rem; font-size: 2.1rem; color: #9fd0ff; }
+
+/* ---------- Previsione dei prossimi giorni ---------- */
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1.2rem;
+}
+
+.day {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 1.8rem;
+  padding: 1.6rem 0.8rem 1.4rem;
+  text-align: center;
+}
+
+.day.today {
+  background: rgba(110, 170, 255, 0.16);
+  border-color: rgba(110, 170, 255, 0.35);
+}
+
+.day-name { font-size: 2.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-date { font-size: 1.5rem; color: #8fa3bd; margin-top: 0.2rem; min-height: 1.8rem; }
+.day-icon svg { width: 6.4rem; height: 6.4rem; margin: 0.8rem auto 0.4rem; display: block; }
+.day-temps { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+.day-temps .max { font-weight: 600; }
+.day-temps .min { color: #8fa3bd; margin-left: 0.8rem; }
+.day-pop { font-size: 1.6rem; color: #9fd0ff; margin-top: 0.6rem; min-height: 2rem; }
+.day-pop .drop { width: 1.1rem; height: 1.5rem; margin-right: 0.5rem; vertical-align: -0.1rem; }
+
+/* Con meno giorni le schede diventano più grandi */
+.days.n3 .day-icon svg, .days.n5 .day-icon svg { width: 8rem; height: 8rem; }
+.days.n3 .day-name, .days.n5 .day-name { font-size: 2.4rem; }
+.days.n3 .day-temps, .days.n5 .day-temps { font-size: 2.6rem; }
+
+/* ---------- Piè di pagina ---------- */
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1.4rem;
+  font-size: 1.5rem;
+  color: #6f839c;
+}
+
+.foot-right { display: flex; align-items: center; gap: 1.2rem; }
+
+.langs { display: flex; gap: 0.6rem; }
+
+.langs button {
+  padding: 0.4rem 1.2rem;
+  border-radius: 99rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 1.5rem;
+  color: #8fa3bd;
+}
+.langs button.on { background: rgba(255, 255, 255, 0.14); color: #eef2f7; }
+
+.gear {
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  color: #6f839c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gear svg { width: 2.2rem; height: 2.2rem; }
+
+/* ---------- Avviso "tocca lo schermo" ---------- */
+
+.tap-hint {
+  position: fixed;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  background: rgba(10, 16, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 99rem;
+  padding: 1.2rem 2.4rem;
+  font-size: 2rem;
+  white-space: nowrap;
+}
+
+/* ---------- Impostazioni ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 9, 15, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-box {
+  width: 64rem;
+  max-width: 92vw;
+  background: #18243a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 2.4rem;
+  padding: 3.2rem 3.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4rem;
+}
+
+.modal-box h2 { font-size: 3rem; font-weight: 500; }
+
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
+.set-label { font-size: 2.2rem; color: #c8d3e2; }
+.set-hint { font-size: 1.5rem; color: #e0a800; margin-top: 0.6rem; text-align: right; }
+
+.seg { display: flex; gap: 0.6rem; }
+.seg button {
+  min-width: 6.4rem;
+  padding: 1rem 1.6rem;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 2rem;
+}
+.seg button.on { background: #4d8dff; color: #fff; }
+
+.switch {
+  width: 7.2rem;
+  height: 4rem;
+  border-radius: 99rem;
+  background: rgba(255, 255, 255, 0.15);
+  position: relative;
+  display: block;
+  margin-left: auto;
+}
+.switch span {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.switch[aria-checked="true"] { background: #4d8dff; }
+.switch[aria-checked="true"] span { transform: translateX(3.2rem); }
+
+.set-actions { display: flex; gap: 1.2rem; }
+
+.btn {
+  padding: 1.2rem 2rem;
+  border-radius: 1.2rem;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 2rem;
+}
+.btn.primary { background: #4d8dff; color: #fff; }
+.btn.close { align-self: flex-end; min-width: 14rem; }
+
+.pin-step { display: flex; flex-direction: column; gap: 1.4rem; }
+.pin-step label { font-size: 2.2rem; color: #c8d3e2; }
+.pin-step input {
+  font: inherit;
+  font-size: 3rem;
+  letter-spacing: 0.8rem;
+  padding: 1rem 1.6rem;
+  border-radius: 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  width: 24rem;
+}
+.pin-error { color: #ff8a8a; font-size: 1.8rem; }
+.pin-step .btn { align-self: flex-start; }
+
+/* Schermi stretti / verticali (es. Echo Show 15 in verticale) */
+@media (max-aspect-ratio: 1/1) {
+  html { font-size: min(0.9vh, 1.1vw); }
+  .top { flex-direction: column; align-items: stretch; }
+  .now { align-items: flex-start; text-align: left; }
+  .chips { justify-content: flex-start; }
+  .days { grid-template-columns: repeat(4, 1fr); }
+}

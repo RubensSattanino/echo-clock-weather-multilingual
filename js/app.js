@@ -1,0 +1,462 @@
+/*
+ * Echo Clock & Weather Multilingual – logica della pagina
+ *
+ * Idea e trucco dell'audio muto ripresi da scottphelps/echo-clock-and-weather
+ * (https://github.com/scottphelps/echo-clock-and-weather). Codice riscritto.
+ */
+(function () {
+  "use strict";
+
+  var CFG = window.CONFIG || {};
+  var I18N = window.I18N;
+  var SETTINGS_KEY = "ecwm-settings";
+  var CACHE_KEY = "ecwm-weather";
+  var STALE_MINUTES = 60;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Archiviazione locale (può non essere disponibile) ---------- */
+
+  function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignora */ }
+  }
+  function remove(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* ignora */ }
+  }
+
+  /* ---------- Impostazioni: config.js + scelte fatte sullo schermo ---------- */
+
+  var LANGS = (CFG.languages || ["it", "en", "fr", "de"]).filter(function (l) { return I18N[l]; });
+  if (!LANGS.length) LANGS = ["it"];
+
+  function defaults() {
+    return {
+      language: LANGS.indexOf(CFG.defaultLanguage) >= 0 ? CFG.defaultLanguage : LANGS[0],
+      showLogo: CFG.showLogo !== false,
+      forecastDays: [3, 5, 7].indexOf(CFG.forecastDays) >= 0 ? CFG.forecastDays : 7
+    };
+  }
+
+  var settings = Object.assign(defaults(), load(SETTINGS_KEY) || {});
+
+  // ?lang=en nell'indirizzo forza una lingua (utile con più pagine in MyPage)
+  var urlLang = (new URLSearchParams(location.search).get("lang") || "").toLowerCase();
+  if (LANGS.indexOf(urlLang) >= 0) settings.language = urlLang;
+  if (LANGS.indexOf(settings.language) < 0) settings.language = LANGS[0];
+
+  function persist() { save(SETTINGS_KEY, settings); }
+
+  function T() { return I18N[settings.language] || I18N.it; }
+  function fmt(str, t) { return String(str).replace("{t}", t); }
+
+  /* ---------- Orologio e data ---------- */
+
+  var tz = CFG.timezone || undefined;
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function timeParts(d) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+      var h = parts.filter(function (p) { return p.type === "hour"; })[0].value;
+      var m = parts.filter(function (p) { return p.type === "minute"; })[0].value;
+      return h + ":" + m;
+    } catch (e) {
+      return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+  }
+
+  function capitalize(s) { return s ? s.charAt(0).toLocaleUpperCase(settings.language) + s.slice(1) : s; }
+
+  function renderClock() {
+    var now = new Date();
+    $("clock").textContent = timeParts(now);
+    var dateStr;
+    try {
+      dateStr = new Intl.DateTimeFormat(settings.language, { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(now);
+    } catch (e) {
+      dateStr = now.toDateString();
+    }
+    $("date").textContent = capitalize(dateStr);
+  }
+
+  function startClock() {
+    renderClock();
+    // Allinea l'aggiornamento all'inizio di ogni secondo
+    setTimeout(function () { renderClock(); setInterval(renderClock, 1000); }, 1000 - (Date.now() % 1000));
+  }
+
+  /* ---------- Logo ---------- */
+
+  var logoAvailable = !!CFG.logo;
+
+  function renderLogo() {
+    var img = $("logo");
+    img.alt = CFG.name || "";
+    img.hidden = !(logoAvailable && settings.showLogo);
+  }
+
+  function initLogo() {
+    var img = $("logo");
+    if (!CFG.logo) { logoAvailable = false; renderLogo(); return; }
+    img.onload = function () { logoAvailable = true; renderLogo(); };
+    img.onerror = function () { logoAvailable = false; renderLogo(); renderSettings(); };
+    img.src = CFG.logo;
+  }
+
+  /* ---------- Meteo (Open-Meteo) ---------- */
+
+  var weather = null;      // ultima risposta valida
+  var fetchedAt = 0;       // quando è stata scaricata (ms)
+  var lastError = false;
+  var refreshTimer = null;
+
+  function apiUrl() {
+    var key = (CFG.openMeteoApiKey || "").trim();
+    var host = key ? "https://customer-api.open-meteo.com" : "https://api.open-meteo.com";
+    var params = {
+      latitude: CFG.latitude,
+      longitude: CFG.longitude,
+      timezone: CFG.timezone || "auto",
+      forecast_days: 8,
+      current: "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,is_day",
+      hourly: "precipitation_probability,precipitation",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
+      temperature_unit: CFG.temperatureUnit === "fahrenheit" ? "fahrenheit" : "celsius",
+      wind_speed_unit: ["kmh", "ms", "mph", "kn"].indexOf(CFG.windSpeedUnit) >= 0 ? CFG.windSpeedUnit : "kmh"
+    };
+    if (key) params.apikey = key;
+    var q = Object.keys(params).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+    return host + "/v1/forecast?" + q;
+  }
+
+  function fetchWeather() {
+    clearTimeout(refreshTimer);
+    fetch(apiUrl(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (data) {
+        if (!data || !data.current || !data.daily) throw new Error("dati incompleti");
+        weather = data;
+        fetchedAt = Date.now();
+        lastError = false;
+        save(CACHE_KEY, { data: data, fetchedAt: fetchedAt });
+        renderWeather();
+        refreshTimer = setTimeout(fetchWeather, Math.max(5, CFG.refreshMinutes || 15) * 60000);
+      })
+      .catch(function () {
+        lastError = true;
+        renderWeather();
+        refreshTimer = setTimeout(fetchWeather, 2 * 60000);   // nuovo tentativo tra 2 minuti
+      });
+  }
+
+  function windUnitLabel() {
+    return { kmh: "km/h", ms: "m/s", mph: "mph", kn: "kn" }[CFG.windSpeedUnit] || "km/h";
+  }
+
+  function windDir(deg) {
+    if (typeof deg !== "number") return "";
+    return T().windDirs[Math.round(deg / 45) % 8];
+  }
+
+  function hhmm(isoLocal) { return isoLocal ? String(isoLocal).slice(11, 16) : ""; }
+
+  function round(n) { return Math.round(n); }
+
+  /* Testo "smette / inizia a piovere" dalle previsioni orarie */
+  function rainNote() {
+    var h = weather.hourly, c = weather.current;
+    if (!h || !h.time || !h.precipitation) return "";
+    var start = 0;
+    while (start < h.time.length && h.time[start] <= c.time) start++;
+    var wet = function (i) { return (h.precipitation[i] || 0) >= 0.2 || (h.precipitation_probability && (h.precipitation_probability[i] || 0) >= 60); };
+    var dry = function (i) { return (h.precipitation[i] || 0) < 0.1 && (!h.precipitation_probability || (h.precipitation_probability[i] || 0) < 40); };
+    var raining = (c.precipitation || 0) > 0 || (c.weather_code >= 51 && c.weather_code <= 67) || (c.weather_code >= 80 && c.weather_code <= 82) || c.weather_code >= 95;
+    var end = Math.min(h.time.length, start + 12);
+    var i;
+    if (raining) {
+      for (i = start; i < end; i++) if (dry(i)) return fmt(T().rainStops, hhmm(h.time[i]));
+      return T().rainContinues;
+    }
+    for (i = start; i < end; i++) if (wet(i)) return fmt(T().rainStarts, hhmm(h.time[i]));
+    return "";
+  }
+
+  var DROP = '<svg class="drop" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7.2 0 10.5a6 6 0 0 0 12 0C12 7.2 6 0 6 0z" fill="#5fb0ff"/></svg>';
+
+  /* Indice di "oggi" (nel fuso dell'hotel) nelle date della previsione */
+  function todayIndex(dates) {
+    var today;
+    try {
+      today = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    } catch (e) {
+      var n = new Date();
+      today = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate());
+    }
+    var idx = dates.indexOf(today);
+    return idx > 0 ? idx : 0;
+  }
+
+  function dayLabel(dateStr, lang) {
+    // Le date di Open-Meteo sono già nel fuso dell'hotel: le leggiamo come UTC per non spostarle
+    var d = new Date(dateStr + "T12:00:00Z");
+    var name = new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(d).replace(/\.$/, "");
+    return { name: capitalize(name), num: d.getUTCDate() };
+  }
+
+  function renderWeather() {
+    var t = T();
+    var credit = t.dataBy + ": Open-Meteo";
+
+    if (!weather) {
+      $("now-desc").textContent = lastError ? t.error : t.loading;
+      $("credit").textContent = credit;
+      return;
+    }
+
+    var c = weather.current, d = weather.daily;
+    var first = todayIndex(d.time);   // dopo mezzanotte salta il giorno passato
+
+    // Meteo attuale
+    $("now-icon").innerHTML = window.ICONS[window.iconFor(c.weather_code, c.is_day === 1)];
+    $("now-temp").textContent = round(c.temperature_2m);
+    $("now-desc").textContent = t.weather[c.weather_code] || "";
+    $("now-hl").innerHTML =
+      t.max + " <b>" + round(d.temperature_2m_max[first]) + "°</b> · " +
+      t.min + " <b>" + round(d.temperature_2m_min[first]) + "°</b> · " +
+      t.feelsLike + " " + round(c.apparent_temperature) + "°";
+
+    $("chip-wind").textContent = t.wind + " " + windDir(c.wind_direction_10m) + " " + round(c.wind_speed_10m) + " " + windUnitLabel();
+    $("chip-wind").hidden = false;
+    $("chip-hum").textContent = t.humidity + " " + round(c.relative_humidity_2m) + "%";
+    $("chip-hum").hidden = false;
+    $("chip-sun").textContent = t.sunrise + " " + hhmm(d.sunrise[first]) + " · " + t.sunset + " " + hhmm(d.sunset[first]);
+    $("chip-sun").hidden = false;
+
+    var note = rainNote();
+    $("rain-note").textContent = note;
+    $("rain-note").hidden = !note;
+
+    // Prossimi giorni
+    var n = Math.min(settings.forecastDays, d.time.length - first);
+    var html = "";
+    for (var k = 0; k < n; k++) {
+      var i = first + k;
+      var lbl = dayLabel(d.time[i], settings.language);
+      var pop = d.precipitation_probability_max ? d.precipitation_probability_max[i] : null;
+      html +=
+        '<div class="day' + (k === 0 ? " today" : "") + '">' +
+          '<div class="day-name">' + (k === 0 ? t.today : lbl.name) + "</div>" +
+          '<div class="day-date">' + (k === 0 ? lbl.name + " " + lbl.num : lbl.num) + "</div>" +
+          '<div class="day-icon">' + window.ICONS[window.iconFor(d.weather_code[i], true)] + "</div>" +
+          '<div class="day-temps"><span class="max">' + round(d.temperature_2m_max[i]) + '°</span><span class="min">' + round(d.temperature_2m_min[i]) + "°</span></div>" +
+          '<div class="day-pop">' + (pop !== null && pop >= 10 ? DROP + pop + "%" : "") + "</div>" +
+        "</div>";
+    }
+    var days = $("days");
+    days.className = "days n" + n;
+    days.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+    days.innerHTML = html;
+
+    // Piè di pagina: fonte e ora dell'ultimo aggiornamento
+    var updated = timeParts(new Date(fetchedAt));
+    var stale = Date.now() - fetchedAt > STALE_MINUTES * 60000;
+    credit += " · " + fmt(stale ? t.staleAt : t.updatedAt, updated);
+    $("credit").textContent = credit;
+  }
+
+  /* ---------- Lingua ---------- */
+
+  function setLanguage(lang) {
+    if (LANGS.indexOf(lang) < 0) return;
+    settings.language = lang;
+    persist();
+    applyLanguage();
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = settings.language;
+    document.title = CFG.name || "Meteo";
+    renderLangButtons();
+    renderClock();
+    renderWeather();
+    renderSettings();
+    if (!$("tap-hint").hidden) $("tap-hint").textContent = T().tapToStart;
+  }
+
+  function renderLangButtons() {
+    var box = $("langs");
+    box.hidden = CFG.showLanguageButtons === false || LANGS.length < 2;
+    box.innerHTML = "";
+    LANGS.forEach(function (l) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = I18N[l].label;
+      b.className = l === settings.language ? "on" : "";
+      b.onclick = function (e) { e.stopPropagation(); setLanguage(l); };
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- Impostazioni sullo schermo ---------- */
+
+  function renderSettings() {
+    var t = T();
+    $("set-title").textContent = t.settings;
+    $("pin-label").textContent = t.enterPin;
+    $("pin-error").textContent = t.wrongPin;
+    $("pin-ok").textContent = t.ok;
+    $("set-lang-label").textContent = t.language;
+    $("set-logo-label").textContent = t.showLogo;
+    $("set-days-label").textContent = t.forecastDays;
+    $("set-full").textContent = t.fullscreen;
+    $("set-reset").textContent = t.reset;
+    $("set-close").textContent = t.close;
+    $("gear").setAttribute("aria-label", t.settings);
+
+    var langs = $("set-langs");
+    langs.innerHTML = "";
+    LANGS.forEach(function (l) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = I18N[l].label;
+      b.className = l === settings.language ? "on" : "";
+      b.onclick = function () { setLanguage(l); };
+      langs.appendChild(b);
+    });
+
+    var sw = $("set-logo");
+    sw.setAttribute("aria-checked", settings.showLogo ? "true" : "false");
+    $("set-logo-hint").textContent = t.logoMissing;
+    $("set-logo-hint").hidden = logoAvailable;
+
+    var days = $("set-days");
+    days.innerHTML = "";
+    [3, 5, 7].forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n;
+      b.className = n === settings.forecastDays ? "on" : "";
+      b.onclick = function () { settings.forecastDays = n; persist(); renderSettings(); renderWeather(); };
+      days.appendChild(b);
+    });
+  }
+
+  function openSettings() {
+    var pin = String(CFG.settingsPin || "").trim();
+    $("settings").hidden = false;
+    $("pin-error").hidden = true;
+    $("pin-input").value = "";
+    $("pin-step").hidden = !pin;
+    $("set-body").hidden = !!pin;
+    renderSettings();
+    if (pin) setTimeout(function () { $("pin-input").focus(); }, 50);
+  }
+
+  function checkPin() {
+    if ($("pin-input").value.trim() === String(CFG.settingsPin).trim()) {
+      $("pin-step").hidden = true;
+      $("set-body").hidden = false;
+    } else {
+      $("pin-error").hidden = false;
+      $("pin-input").value = "";
+    }
+  }
+
+  function closeSettings() { $("settings").hidden = true; }
+
+  function goFullscreen() {
+    var el = document.documentElement;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) { try { req.call(el); } catch (e) { /* ignora */ } }
+  }
+
+  function initSettings() {
+    $("gear").onclick = function (e) { e.stopPropagation(); openSettings(); };
+    $("set-close").onclick = closeSettings;
+    $("settings").onclick = function (e) { if (e.target === $("settings")) closeSettings(); };
+    $("pin-ok").onclick = checkPin;
+    $("pin-input").onkeydown = function (e) { if (e.key === "Enter") checkPin(); };
+    $("set-logo").onclick = function () {
+      settings.showLogo = !settings.showLogo;
+      persist();
+      renderLogo();
+      renderSettings();
+    };
+    $("set-full").onclick = goFullscreen;
+    $("set-reset").onclick = function () {
+      remove(SETTINGS_KEY);
+      settings = defaults();
+      renderLogo();
+      applyLanguage();
+    };
+  }
+
+  /* ---------- Schermo sempre acceso ---------- */
+  /*
+   * L'Echo Show torna alla schermata iniziale dopo circa 10 minuti senza
+   * attività. Un MP3 muto in loop fa sembrare la pagina "attiva".
+   * Se il browser blocca la riproduzione automatica, serve un tocco.
+   */
+
+  function keepAwake() {
+    var audio = $("keep-awake");
+    audio.volume = 1;
+    var hint = $("tap-hint");
+
+    function tryPlay() {
+      var p;
+      try { p = audio.play(); } catch (e) { p = null; }
+      if (p && typeof p.then === "function") {
+        p.then(function () { hint.hidden = true; })
+         .catch(function () { hint.textContent = T().tapToStart; hint.hidden = false; });
+      }
+    }
+
+    // Al primo tocco: riproduzione + schermo intero
+    document.addEventListener("pointerdown", function onFirstTouch() {
+      if (audio.paused) tryPlay();
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) goFullscreen();
+    });
+
+    // Se la riproduzione si interrompe (es. dopo un comando vocale), riprova
+    audio.addEventListener("pause", function () { setTimeout(tryPlay, 1500); });
+
+    // Wake Lock, dove il browser lo supporta
+    function wakeLock() {
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").catch(function () { /* non supportato */ });
+      }
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") { wakeLock(); if (audio.paused) tryPlay(); }
+    });
+
+    wakeLock();
+    tryPlay();
+  }
+
+  /* ---------- Avvio ---------- */
+
+  function init() {
+    var cached = load(CACHE_KEY);
+    if (cached && cached.data && cached.data.current) {
+      weather = cached.data;
+      fetchedAt = cached.fetchedAt || 0;
+    }
+    initLogo();
+    initSettings();
+    startClock();
+    applyLanguage();
+    renderLogo();
+    fetchWeather();
+    keepAwake();
+    // Aggiorna ogni minuto le scritte che dipendono dall'ora (es. "dati non aggiornati")
+    setInterval(function () { if (weather) renderWeather(); }, 60000);
+  }
+
+  init();
+})();
