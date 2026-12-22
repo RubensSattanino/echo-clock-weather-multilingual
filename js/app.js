@@ -474,7 +474,7 @@
       settings.keepScreenOn = !settings.keepScreenOn;
       persist();
       renderSettings();
-      applyKeepAwake();   // il tocco sull'interruttore permette di avviare l'audio
+      applyKeepAwake();
     };
     $("set-full").onclick = goFullscreen;
     $("set-city-change").onclick = function () {
@@ -595,57 +595,58 @@
   /* ---------- Schermo sempre acceso (facoltativo) ---------- */
   /*
    * L'Echo Show torna alla schermata iniziale dopo circa 10 minuti senza
-   * attività. Con l'opzione "Schermo sempre acceso" la pagina riproduce in
-   * loop un MP3 muto, così risulta "attiva" e resta sullo schermo.
-   * I browser permettono di avviare l'audio solo dopo un tocco: se all'avvio
-   * viene bloccato, parte al primo tocco sullo schermo, senza messaggi.
+   * attività. Con "Schermo sempre acceso" la pagina riproduce in loop un video
+   * a tutto schermo, quasi invisibile e senza traccia audio, così risulta "in
+   * uso" senza occupare l'altoparlante. Chiede anche il Wake Lock, se supportato.
    */
 
-  var audio = null;
-  var retryTimer = null;
+  var video = null, lock = null, retryTimer = null;
 
   function tryPlay() {
-    if (!settings.keepScreenOn || !audio) return;
+    if (!settings.keepScreenOn || !video || !video.paused) return;
     try {
-      var p = audio.play();
-      if (p && typeof p.catch === "function") p.catch(function () { /* parte al prossimo tocco */ });
+      var p = video.play();
+      if (p && typeof p.catch === "function") p.catch(function () { /* riprova al prossimo tocco o controllo */ });
     } catch (e) { /* ignora */ }
   }
 
   function wakeLock() {
-    if (settings.keepScreenOn && navigator.wakeLock && navigator.wakeLock.request) {
-      navigator.wakeLock.request("screen").catch(function () { /* non supportato */ });
-    }
+    if (!settings.keepScreenOn || (lock && !lock.released) || !navigator.wakeLock) return;
+    navigator.wakeLock.request("screen").then(function (l) {
+      if (settings.keepScreenOn) lock = l; else l.release();
+    }).catch(function () { /* non supportato */ });
   }
 
   function applyKeepAwake() {
-    if (!audio) return;
+    if (!video) return;
     clearTimeout(retryTimer);
+    video.hidden = !settings.keepScreenOn;
     if (settings.keepScreenOn) {
+      if (!video.getAttribute("src")) video.src = "assets/background.mp4";
       tryPlay();
       wakeLock();
     } else {
-      audio.pause();
+      video.pause();
+      if (lock) { lock.release(); lock = null; }
     }
   }
 
   function initKeepAwake() {
-    audio = $("keep-awake");
+    video = $("keep-awake-video");
+    video.muted = true;
 
-    // Al primo tocco: schermo intero e, se l'opzione è attiva, audio muto
+    // Al primo tocco: schermo intero (e video, se il browser lo aveva bloccato)
     document.addEventListener("pointerdown", function () {
-      if (settings.keepScreenOn && audio.paused) tryPlay();
+      tryPlay();
       if (!document.fullscreenElement && !document.webkitFullscreenElement) goFullscreen();
     });
 
-    // Se la riproduzione si interrompe (es. dopo un comando vocale), riprova
-    audio.addEventListener("pause", function () {
-      if (settings.keepScreenOn) retryTimer = setTimeout(tryPlay, 1500);
-    });
-
+    // Se il video si interrompe (es. dopo un comando vocale), riparte da solo
+    video.addEventListener("pause", function () { clearTimeout(retryTimer); retryTimer = setTimeout(tryPlay, 1500); });
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible") { wakeLock(); if (audio.paused) tryPlay(); }
+      if (document.visibilityState === "visible") { wakeLock(); tryPlay(); }
     });
+    setInterval(function () { wakeLock(); tryPlay(); }, 60000);
 
     applyKeepAwake();
   }

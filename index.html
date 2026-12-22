@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Sfondo video senza audio (opzione "Schermo sempre acceso"): evita il ritorno alla home dopo ~10 minuti -->
+  <video id="keep-awake-video" class="bg-video" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" hidden></video>
+
   <main id="app">
     <section class="top">
       <div class="left">
@@ -106,8 +109,6 @@
     </div>
   </div>
 
-  <!-- Audio muto in loop (opzione "Schermo sempre acceso"): impedisce all'Echo Show di tornare alla home dopo ~10 minuti -->
-  <audio id="keep-awake" src="assets/silent.mp3" loop preload="auto" playsinline></audio>
 
   <script src="config.js"></script>
   <script src="js/i18n.js"></script>

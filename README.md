@@ -6,7 +6,7 @@ A full-screen clock and weather display for the **Amazon Echo Show**, in **Itali
 
 ![Italian screen](docs/screenshot-it.jpg)
 
-This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser that can be kept on screen by a looping silent MP3. The code in this version was rewritten from scratch. Compared with the original it adds:
+This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser and kept on screen by looping media. The original uses a silent MP3; this version uses a background video with no audio track. The code was rewritten from scratch. Compared with the original it adds:
 
 - **4 languages** (IT, EN, FR, DE), switched with one tap on the screen;
 - a **3, 5 or 7-day forecast**;
@@ -66,7 +66,7 @@ echo-clock-weather-multilingual/
 │   └── icons.js        SVG weather icons
 ├── assets/
 │   ├── logo.png        logo (optional: if it is missing, nothing is shown)
-│   └── silent.mp3      1-second silent audio used by "Keep the screen always on"
+│   └── background.mp4  background video with no audio track, used by "Keep the screen always on"
 └── docs/               README images
 ```
 
@@ -88,7 +88,7 @@ Everything is set in **`config.js`**:
 | `showLanguageButtons` | `true` | Show the language buttons on screen |
 | `logo` | `"assets/logo.png"` | Path to the logo (`""` = no logo) |
 | `showLogo` | `true` | Logo visible on start-up |
-| `keepScreenOn` | `true` | Keep the screen always on with the silent audio ([see below](#keeping-the-screen-on)) |
+| `keepScreenOn` | `true` | Keep the screen always on with the background video ([see below](#keeping-the-screen-on)) |
 | `forecastDays` | `7` | Forecast days: `3`, `5` or `7` |
 | `temperatureUnit` | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
@@ -146,8 +146,8 @@ The Echo Show needs to open the page from a web address. Two free options:
 
 By default, the Echo Show returns to its home screen after about 10 minutes without activity. There are two ways to keep the page on screen:
 
-- **From the page settings:** turn on **"Keep the screen always on"**. The page then plays a looping silent MP3, so the Echo treats it as active and leaves it on screen. Browsers only allow audio after a touch, so the audio starts at the first tap on the screen (no message is shown). This is the same approach used by scottphelps' original project. The option is on by default; it can be turned off on the screen or with `keepScreenOn: false` in `config.js`.
-- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and turn the page option off, so no audio is needed. To check whether it works, leave the page open for more than 10 minutes.
+- **From the page settings:** turn on **"Keep the screen always on"** (on by default). The page plays a full-screen, almost invisible background video with no audio track, so the Echo should treat it as active. It starts without a tap and does not use the speaker, so it should not interrupt Alexa's music. The page also requests a screen wake lock where the browser supports it. The option can also be set with `keepScreenOn` in `config.js`.
+- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and turn the page option off. To check whether it works, leave the page open for more than 10 minutes.
 
 **MyPage skill (optional).** The free *MyPage* skill by XdreaM opens a web page by voice ("Alexa, open My Page"). It is currently only available for Alexa in English and German, so it is usually not available on an Echo set up in Italian. The page does not need it: a Silk bookmark is enough.
 
@@ -179,7 +179,6 @@ If in doubt, check the [Open-Meteo terms](https://open-meteo.com/en/terms) or wr
 
 - **Weather warnings**: the page does not show official warnings (for example ARPAL Liguria's), because there is no public service that can be read directly from the browser. For warnings: [allertaliguria.regione.liguria.it](https://allertaliguria.regione.liguria.it).
 - **Leaving the page**: if the Echo leaves the page (restart, update, calls), it returns to its home screen. Reopen the bookmark and tap the screen.
-- **After a restart**, if "Keep the screen always on" is enabled, one tap is needed again to start the silent audio: this is a browser rule and cannot be avoided.
 - The settings PIN is a light lock, not real security.
 - Settings chosen on the screen are saved only on that device.
 
