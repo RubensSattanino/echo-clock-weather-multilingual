@@ -13,7 +13,8 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - support for **any location in the world**: you set latitude and longitude, or pick a city from the on-screen settings; no US ZIP code needed;
 - a **customizable logo**: just replace one image;
 - on-screen settings, with an optional PIN;
-- a **"Keep the screen always on"** setting, on by default.
+- a **"Keep the screen always on"** setting, on by default;
+- an optional **internet radio** that plays while the weather stays on screen.
 
 ---
 
@@ -26,6 +27,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - [Languages](#languages)
 - [Publishing the page online](#publishing-the-page-online)
 - [Opening the page on the Echo Show](#opening-the-page-on-the-echo-show)
+- [Radio](#radio)
 - [On-screen settings](#on-screen-settings)
 - [Weather data license (important)](#weather-data-license-important)
 - [Known limitations](#known-limitations)
@@ -44,6 +46,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - City can be changed from the on-screen settings (search by name)
 - Optional property logo
 - "Keep the screen always on" setting (on by default, can be turned off)
+- Optional internet radio, with search by name or genre, volume and a play/pause button at the bottom of the screen
 - Updates automatically every 15 minutes. If the connection drops, the last data stays on screen with the time it was updated
 - Fits the Echo Show 8, 11, 15 and 21, including portrait orientation
 - No tracking, no accounts, no external libraries
@@ -61,7 +64,7 @@ echo-clock-weather-multilingual/
 ├── css/
 │   └── style.css       styling
 ├── js/
-│   ├── app.js          clock, weather, settings, keep-screen-on option
+│   ├── app.js          clock, weather, settings, radio, keep-screen-on option
 │   ├── i18n.js         translations (IT, EN, FR, DE)
 │   └── icons.js        SVG weather icons
 ├── assets/
@@ -89,6 +92,7 @@ Everything is set in **`config.js`**:
 | `logo` | `"assets/logo.png"` | Path to the logo (`""` = no logo) |
 | `showLogo` | `true` | Logo visible on start-up |
 | `keepScreenOn` | `true` | Keep the screen always on with the silent audio ([see below](#keeping-the-screen-on)) |
+| `radio` | `true` | Show the radio in the settings (`false` = no radio) |
 | `forecastDays` | `7` | Forecast days: `3`, `5` or `7` |
 | `temperatureUnit` | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
@@ -151,6 +155,15 @@ By default, the Echo Show returns to its home screen after about 10 minutes with
 
 **MyPage skill (optional).** The free *MyPage* skill by XdreaM opens a web page by voice ("Alexa, open My Page"). It is currently only available for Alexa in English and German, so it is usually not available on an Echo set up in Italian. The page does not need it: a Silk bookmark is enough.
 
+## Radio
+
+In the settings, tap **Change** next to **Radio**, then pick a genre (Lounge, Jazz, Classical, Chillout, Italian: a short hand-picked list for each, `RADIO_GENRES` in `js/app.js`) or search by name or genre, and tap a station to listen to it. The choice is saved on the device. A button with the station name at the bottom of the screen starts and stops it.
+
+- The sound comes from the page, so the weather stays on screen. While the radio plays, the silent audio is not needed; when the radio stops or cannot be reached, the silent audio takes over again.
+- The station list comes from [Radio Browser](https://www.radio-browser.info), a free community directory. Only stations a browser can play from a secure page are listed, but some may still not start.
+- After a restart, the radio starts at the first tap on the screen.
+- **Public performance:** playing music where guests can hear it usually requires a license (in Italy, check with SIAE and SCF). The directory and the stations do not provide one.
+
 ## On-screen settings
 
 Tap the settings icon (two small sliders) at the bottom right. If you set a PIN in `config.js`, you will be asked for it. From there you can:
@@ -159,6 +172,7 @@ Tap the settings icon (two small sliders) at the bottom right. If you set a PIN 
 - change the city: tap **Change**, type a name, tap **Search** and choose from the list. The city and its country are always shown under the date, translated into the selected language (for example "Bordighera, Italia" / "Bordighera, Italy"). **Default** goes back to the city in `config.js`. The clock always shows the local time of the device;
 - show or hide the logo;
 - turn "Keep the screen always on" on or off;
+- choose a radio station, turn it on or off and set its volume;
 - choose 3, 5 or 7 forecast days;
 - switch to full screen;
 - restore the values from `config.js`.
@@ -186,6 +200,7 @@ If in doubt, check the [Open-Meteo terms](https://open-meteo.com/en/terms) or wr
 ## Credits and license
 
 - Idea and "keep the screen on" approach: **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**, itself based on a template by Mechanical Whispers.
+- Radio directory: [Radio Browser](https://www.radio-browser.info).
 - Weather data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Code in this repository: [MIT](LICENSE) license.
 - **The logo in `assets/logo.png` is a trademark of Hotel Parigi in Bordighera** and is not covered by the MIT license: anyone reusing the project for another property must replace it.

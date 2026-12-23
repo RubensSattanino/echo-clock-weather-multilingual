@@ -39,6 +39,10 @@
 
     <footer class="foot">
       <span id="credit" class="credit"></span>
+      <button id="radio-chip" class="radio-chip" type="button" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="radio-chip-icon" d=""/></svg>
+        <span id="radio-chip-name"></span>
+      </button>
       <div class="foot-right">
         <div id="langs" class="langs"></div>
         <button id="gear" class="gear" type="button" aria-label="Settings">
@@ -92,6 +96,31 @@
           <span id="set-awake-label" class="set-label"></span>
           <button id="set-awake" type="button" class="switch" role="switch" aria-checked="false"><span></span></button>
         </div>
+        <div id="set-radio-row" class="set-row">
+          <span id="set-radio-label" class="set-label"></span>
+          <div class="city-current">
+            <span id="set-radio-name" class="radio-name"></span>
+            <button id="set-radio-change" type="button" class="btn small"></button>
+            <button id="set-radio" type="button" class="switch" role="switch" aria-checked="false"><span></span></button>
+          </div>
+        </div>
+        <div id="radio-panel" class="city-panel" hidden>
+          <div id="radio-genres" class="seg radio-genres"></div>
+          <div class="city-search">
+            <input id="radio-input" type="text" autocomplete="off" spellcheck="false">
+            <button id="radio-go" type="button" class="btn primary small"></button>
+          </div>
+          <div id="radio-msg" class="set-hint" hidden></div>
+          <div id="radio-results" class="city-results radio-results"></div>
+        </div>
+        <div id="set-volume-row" class="set-row" hidden>
+          <span id="set-volume-label" class="set-label"></span>
+          <div class="seg radio-volume">
+            <button id="radio-down" type="button">−</button>
+            <span id="radio-volume"></span>
+            <button id="radio-up" type="button">+</button>
+          </div>
+        </div>
         <div class="set-row">
           <span id="set-days-label" class="set-label"></span>
           <div id="set-days" class="seg"></div>
@@ -108,6 +137,9 @@
 
   <!-- Audio muto in loop (opzione "Schermo sempre acceso"): impedisce all'Echo Show di tornare alla home dopo ~10 minuti -->
   <audio id="keep-awake" src="assets/silent.mp3" loop preload="auto" playsinline></audio>
+
+  <!-- Radio via internet (facoltativa) -->
+  <audio id="radio-audio" preload="none" playsinline></audio>
 
   <script src="config.js"></script>
   <script src="js/i18n.js"></script>

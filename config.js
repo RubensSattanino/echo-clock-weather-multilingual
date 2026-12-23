@@ -35,6 +35,9 @@ window.CONFIG = {
   // si può spegnere qui o dalle impostazioni sullo schermo.
   keepScreenOn: true,
 
+  // Radio via internet: mostra la riga "Radio" nelle impostazioni (true / false)
+  radio: true,
+
   // Giorni di previsione mostrati in basso: 3, 5 o 7
   forecastDays: 7,
 

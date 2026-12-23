@@ -337,3 +337,30 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .chips { justify-content: flex-start; }
   .days { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ---------- Radio ---------- */
+
+.radio-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: 34rem;
+  padding: 0.5rem 1.4rem;
+  border-radius: 99rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #8fa3bd;
+}
+.radio-chip svg { width: 1.8rem; height: 1.8rem; fill: currentColor; flex: none; }
+.radio-chip span, .radio-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radio-chip.playing { background: rgba(255, 255, 255, 0.14); color: #eef2f7; }
+.radio-chip.waiting span { opacity: 0.6; }
+
+.radio-name { max-width: 22rem; }
+.city-current .switch { margin-left: 0; flex: none; }
+.radio-genres { flex-wrap: wrap; }
+.radio-genres button { padding: 0.8rem 1.4rem; font-size: 1.8rem; }
+.radio-results button.on { background: #4d8dff; }
+.radio-results button.on small { color: #dbe7ff; }
+.radio-results button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.radio-volume { align-items: center; }
+.radio-volume span { min-width: 7rem; text-align: center; font-size: 2.2rem; }
