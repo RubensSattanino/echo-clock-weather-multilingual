@@ -38,6 +38,9 @@
       showLogo: CFG.showLogo !== false,
       keepScreenOn: CFG.keepScreenOn !== false,
       v: 2,
+      radioOn: false,
+      radioVolume: 50,
+      station: null,    // radio scelta: { id, name, url }
       location: null,   // null = città di config.js; altrimenti { name, label, latitude, longitude, timezone }
       forecastDays: [3, 5, 7].indexOf(CFG.forecastDays) >= 0 ? CFG.forecastDays : 7
     };
@@ -370,7 +373,7 @@
       b.type = "button";
       b.textContent = I18N[l].label;
       b.className = l === settings.language ? "on" : "";
-      b.onclick = function (e) { e.stopPropagation(); setLanguage(l); };
+      b.onclick = function () { setLanguage(l); };
       box.appendChild(b);
     });
   }
@@ -399,6 +402,8 @@
     $("set-reset").textContent = t.reset;
     $("set-close").textContent = t.close;
     $("gear").setAttribute("aria-label", t.settings);
+
+    renderRadio();
 
     var langs = $("set-langs");
     langs.innerHTML = "";
@@ -436,6 +441,7 @@
     $("pin-step").hidden = !pin;
     $("set-body").hidden = !!pin;
     closeCityPanel();
+    closeRadioPanel();
     renderSettings();
     if (pin) setTimeout(function () { $("pin-input").focus(); }, 50);
   }
@@ -459,7 +465,7 @@
   }
 
   function initSettings() {
-    $("gear").onclick = function (e) { e.stopPropagation(); openSettings(); };
+    $("gear").onclick = openSettings;
     $("set-close").onclick = closeSettings;
     $("settings").onclick = function (e) { if (e.target === $("settings")) closeSettings(); };
     $("pin-ok").onclick = checkPin;
@@ -474,12 +480,12 @@
       settings.keepScreenOn = !settings.keepScreenOn;
       persist();
       renderSettings();
-      applyKeepAwake();
+      applyKeepAwake();   // il tocco sull'interruttore permette di avviare l'audio
     };
     $("set-full").onclick = goFullscreen;
     $("set-city-change").onclick = function () {
       var panel = $("city-panel");
-      if (panel.hidden) { panel.hidden = false; $("city-input").value = ""; $("city-input").focus(); }
+      if (panel.hidden) { closeRadioPanel(); panel.hidden = false; $("city-input").value = ""; $("city-input").focus(); }
       else closeCityPanel();
     };
     $("city-go").onclick = searchCity;
@@ -490,8 +496,10 @@
       remove(SETTINGS_KEY);
       settings = defaults();
       renderLogo();
+      radioStop();
       applyKeepAwake();
       closeCityPanel();
+      closeRadioPanel();
       if (hadCustomCity) changeLocation(null);
       applyLanguage();
     };
@@ -592,61 +600,296 @@
     fetchWeather();
   }
 
+  /* ---------- Radio via internet (elenco: radio-browser.info) ---------- */
+  /*
+   * La radio suona dalla pagina, quindi il meteo resta sullo schermo. Mentre
+   * suona fa anche il lavoro dell'audio muto; se si ferma, l'audio muto riparte.
+   * Stati: "off", "connecting", "playing", "paused" (fermata da fuori, per
+   * esempio con "Alexa, stop"), "blocked" (serve un tocco), "error".
+   */
+
+  var RADIO_SERVERS = ["de1", "de2", "fi1", "all"];
+  var RADIO_GENRES = [
+    { label: "Lounge", query: "tag=lounge" },
+    { label: "Jazz", query: "tag=jazz" },
+    { key: "radioClassical", query: "tag=classical" },
+    { label: "Chillout", query: "tag=chillout" },
+    { key: "radioItalian", query: "countrycode=IT" }
+  ];
+  var ICON_PLAY = "M7 4.5v15l12.5-7.5z", ICON_PAUSE = "M6 5h4.2v14H6zM13.8 5H18v14h-4.2z";
+  var radio = null, radioState = "off", radioTimer = null, radioRetry = null, radioFails = 0;
+  var radioSearchId = 0;
+
+  function setRadioState(s) {
+    radioState = s;
+    renderRadio();
+    updateSilence();
+  }
+
+  function radioPlay() {
+    if (!radio || !settings.station) return;
+    clearTimeout(radioRetry);
+    clearTimeout(radioTimer);
+    radio.volume = settings.radioVolume / 100;
+    radio.src = settings.station.url;   // ricarica lo stream: si riparte dalla diretta
+    setRadioState("connecting");
+    radioTimer = setTimeout(radioFailed, 15000);
+    var p = radio.play();
+    if (p && p.catch) p.catch(function (e) {
+      if (e && e.name === "NotAllowedError") { clearTimeout(radioTimer); setRadioState("blocked"); }
+    });
+  }
+
+  function radioStop() {
+    clearTimeout(radioRetry);
+    clearTimeout(radioTimer);
+    radioFails = 0;
+    radioState = "off";
+    if (radio && radio.getAttribute("src")) { radio.pause(); radio.removeAttribute("src"); radio.load(); }
+    setRadioState("off");
+  }
+
+  /* Radio non raggiungibile: l'audio muto prende il suo posto e si riprova, sempre più di rado */
+  function radioFailed() {
+    if (radioState === "off" || radioState === "error") return;
+    clearTimeout(radioTimer);
+    radioFails++;
+    setRadioState("error");
+    radio.pause();
+    radioRetry = setTimeout(function () { if (settings.radioOn) radioPlay(); }, Math.min(300, 15 * radioFails) * 1000);
+  }
+
+  function setRadioOn(on) {
+    settings.radioOn = !!(on && settings.station);
+    persist();
+    radioFails = 0;
+    if (settings.radioOn) radioPlay(); else radioStop();
+  }
+
+  function setRadioVolume(v) {
+    settings.radioVolume = Math.max(10, Math.min(100, v));
+    persist();
+    if (radio) radio.volume = settings.radioVolume / 100;
+    renderRadio();
+  }
+
+  function renderRadio() {
+    var t = T(), st = settings.station, enabled = CFG.radio !== false;
+    var active = radioState === "playing" || radioState === "connecting";
+    $("set-radio-row").hidden = !enabled;
+    $("set-radio-label").textContent = "Radio";
+    $("set-radio-name").textContent = st ? st.name : t.radioNone;
+    $("set-radio-change").textContent = t.change;
+    $("set-radio").setAttribute("aria-label", "Radio");
+    $("set-radio").setAttribute("aria-checked", settings.radioOn && radioState !== "paused" && radioState !== "blocked" ? "true" : "false");
+    $("set-volume-row").hidden = !enabled || !st;
+    $("set-volume-label").textContent = t.radioVolume;
+    $("radio-volume").textContent = settings.radioVolume + "%";
+    $("radio-input").placeholder = t.radioSearch;
+    $("radio-go").textContent = t.search;
+
+    var chip = $("radio-chip");
+    chip.hidden = !enabled || !st;
+    chip.className = "radio-chip" + (radioState === "playing" ? " playing" : radioState === "connecting" ? " waiting" : "");
+    chip.setAttribute("aria-pressed", active ? "true" : "false");
+    $("radio-chip-icon").setAttribute("d", active ? ICON_PAUSE : ICON_PLAY);
+    $("radio-chip-name").textContent = st ? st.name : "";
+
+    var genres = $("radio-genres");
+    genres.innerHTML = "";
+    RADIO_GENRES.forEach(function (g) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = g.label || t[g.key];
+      b.onclick = function () { $("radio-input").value = ""; searchRadio([g.query]); };
+      genres.appendChild(b);
+    });
+
+    if (!$("radio-panel").hidden && st && settings.radioOn) {
+      radioMessage(radioState === "error" ? t.radioError : radioState === "connecting" ? t.radioConnecting : "");
+    }
+    [].forEach.call($("radio-results").children, function (b) {
+      b.className = st && b.getAttribute("data-id") === st.id ? "on" : "";
+    });
+  }
+
+  function radioMessage(text) {
+    $("radio-msg").textContent = text;
+    $("radio-msg").hidden = !text;
+  }
+
+  function closeRadioPanel() {
+    radioSearchId++;
+    $("radio-panel").hidden = true;
+    $("radio-results").innerHTML = "";
+    radioMessage("");
+  }
+
+  /* Interroga l'elenco; se un server non risponde passa al successivo */
+  function radioFetch(path, i) {
+    i = i || 0;
+    if (i >= RADIO_SERVERS.length) return Promise.reject(new Error("nessun server"));
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 7000);
+    return fetch("https://" + RADIO_SERVERS[i] + ".api.radio-browser.info/json/" + path, ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { clearTimeout(timer); return d; },
+            function () { clearTimeout(timer); return radioFetch(path, i + 1); });
+  }
+
+  /* Solo radio che un browser può riprodurre da una pagina https */
+  function playableStation(s) {
+    return /^https:/i.test(s.url_resolved || "") && !s.hls && !s.ssl_error && /^(MP3|AAC\+?|OGG|OPUS)$/i.test(s.codec || "");
+  }
+
+  function searchRadio(queries) {
+    var id = ++radioSearchId;
+    $("radio-results").innerHTML = "";
+    radioMessage(T().radioSearching);
+    Promise.all(queries.map(function (q) {
+      return radioFetch("stations/search?" + q + "&is_https=true&hidebroken=true&order=votes&reverse=true&limit=60");
+    })).then(function (lists) {
+      if (id !== radioSearchId) return;
+      var seen = {}, list = [];
+      [].concat.apply([], lists).forEach(function (s) {
+        var name = String(s.name || "").trim(), k = name.toLowerCase();
+        if (!name || seen[k] || !playableStation(s)) return;
+        seen[k] = true;
+        list.push({ id: s.stationuuid, name: name, url: s.url_resolved,
+          detail: [s.countrycode ? countryName(s.countrycode) : s.country, String(s.tags || "").split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · ") });
+      });
+      list = list.slice(0, 12);
+      radioMessage(list.length ? "" : T().radioNoResults);
+      list.forEach(function (s) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("data-id", s.id);
+        b.textContent = s.name;
+        if (s.detail) { var sm = document.createElement("small"); sm.textContent = s.detail; b.appendChild(sm); }
+        b.onclick = function () {
+          settings.station = { id: s.id, name: s.name, url: s.url };
+          setRadioOn(true);
+          radioFetch("url/" + encodeURIComponent(s.id)).catch(function () { /* solo statistica dell'elenco */ });
+        };
+        $("radio-results").appendChild(b);
+      });
+      renderRadio();
+    }).catch(function () { if (id === radioSearchId) radioMessage(T().searchError); });
+  }
+
+  function searchRadioText() {
+    var q = $("radio-input").value.trim();
+    if (q.length < 2) return;
+    q = encodeURIComponent(q);
+    searchRadio(["name=" + q, "tag=" + q]);
+  }
+
+  function initRadio() {
+    if (CFG.radio === false) settings.radioOn = false;
+    radio = $("radio-audio");
+    radio.addEventListener("playing", function () {
+      clearTimeout(radioTimer);
+      radioFails = 0;
+      setRadioState("playing");
+    });
+    radio.addEventListener("error", function () { if (radio.getAttribute("src")) radioFailed(); });
+    radio.addEventListener("ended", radioFailed);
+    radio.addEventListener("waiting", function () {
+      if (radioState === "playing") { clearTimeout(radioTimer); radioTimer = setTimeout(radioFailed, 20000); }
+    });
+    // Pausa arrivata da fuori ("Alexa, stop", una risposta vocale): non insistere
+    radio.addEventListener("pause", function () {
+      if (radioState === "playing" && !radio.ended) { clearTimeout(radioTimer); setRadioState("paused"); }
+    });
+
+    $("radio-chip").onclick = function () {
+      setRadioOn(!(radioState === "playing" || radioState === "connecting"));
+    };
+    $("set-radio").onclick = function () {
+      if (!settings.station) { openRadioPanel(); return; }
+      setRadioOn($("set-radio").getAttribute("aria-checked") !== "true");
+    };
+    $("set-radio-change").onclick = function () { if ($("radio-panel").hidden) openRadioPanel(); else closeRadioPanel(); };
+    $("radio-go").onclick = searchRadioText;
+    $("radio-input").onkeydown = function (e) { if (e.key === "Enter") searchRadioText(); };
+    $("radio-down").onclick = function () { setRadioVolume(settings.radioVolume - 10); };
+    $("radio-up").onclick = function () { setRadioVolume(settings.radioVolume + 10); };
+    renderRadio();
+    if (settings.radioOn) radioPlay();
+  }
+
+  function openRadioPanel() {
+    closeCityPanel();
+    $("radio-panel").hidden = false;
+    $("radio-input").value = "";
+    renderRadio();
+  }
+
   /* ---------- Schermo sempre acceso (facoltativo) ---------- */
   /*
    * L'Echo Show torna alla schermata iniziale dopo circa 10 minuti senza
-   * attività. Con "Schermo sempre acceso" la pagina riproduce in loop un video
-   * a tutto schermo, quasi invisibile e senza traccia audio, così risulta "in
-   * uso" senza occupare l'altoparlante. Chiede anche il Wake Lock, se supportato.
+   * attività. Con l'opzione "Schermo sempre acceso" la pagina riproduce in
+   * loop un MP3 muto, così risulta "attiva" e resta sullo schermo.
+   * I browser permettono di avviare l'audio solo dopo un tocco: se all'avvio
+   * viene bloccato, parte al primo tocco sullo schermo, senza messaggi.
    */
 
-  var video = null, lock = null, retryTimer = null;
+  var audio = null;
+  var retryTimer = null;
 
   function tryPlay() {
-    if (!settings.keepScreenOn || !video || !video.paused) return;
+    if (!settings.keepScreenOn || !audio || radioState === "playing") return;
     try {
-      var p = video.play();
-      if (p && typeof p.catch === "function") p.catch(function () { /* riprova al prossimo tocco o controllo */ });
+      var p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(function () { /* parte al prossimo tocco */ });
     } catch (e) { /* ignora */ }
   }
 
   function wakeLock() {
-    if (!settings.keepScreenOn || (lock && !lock.released) || !navigator.wakeLock) return;
-    navigator.wakeLock.request("screen").then(function (l) {
-      if (settings.keepScreenOn) lock = l; else l.release();
-    }).catch(function () { /* non supportato */ });
+    if (settings.keepScreenOn && navigator.wakeLock && navigator.wakeLock.request) {
+      navigator.wakeLock.request("screen").catch(function () { /* non supportato */ });
+    }
+  }
+
+  /* Audio muto e radio si danno il cambio */
+  function updateSilence() {
+    if (!audio) return;
+    clearTimeout(retryTimer);
+    if (radioState === "playing") audio.pause();
+    // Dopo una pausa da fuori aspetta: così Alexa può finire e la radio riprendere
+    else if (settings.keepScreenOn) retryTimer = setTimeout(tryPlay, radioState === "paused" ? 20000 : 0);
   }
 
   function applyKeepAwake() {
-    if (!video) return;
+    if (!audio) return;
     clearTimeout(retryTimer);
-    video.hidden = !settings.keepScreenOn;
     if (settings.keepScreenOn) {
-      if (!video.getAttribute("src")) video.src = "assets/background.mp4";
       tryPlay();
       wakeLock();
     } else {
-      video.pause();
-      if (lock) { lock.release(); lock = null; }
+      audio.pause();
     }
   }
 
   function initKeepAwake() {
-    video = $("keep-awake-video");
-    video.muted = true;
+    audio = $("keep-awake");
 
-    // Al primo tocco: schermo intero (e video, se il browser lo aveva bloccato)
-    document.addEventListener("pointerdown", function () {
-      tryPlay();
+    // A ogni tocco: avvia l'audio se il browser lo aveva bloccato, poi schermo
+    // intero. L'ordine conta: lo schermo intero "consuma" il permesso del tocco.
+    document.addEventListener("click", function () {
+      if (radioState === "blocked") radioPlay();
+      if (settings.keepScreenOn && audio.paused) tryPlay();
       if (!document.fullscreenElement && !document.webkitFullscreenElement) goFullscreen();
     });
 
-    // Se il video si interrompe (es. dopo un comando vocale), riparte da solo
-    video.addEventListener("pause", function () { clearTimeout(retryTimer); retryTimer = setTimeout(tryPlay, 1500); });
-    document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible") { wakeLock(); tryPlay(); }
+    // Se la riproduzione si interrompe (es. dopo un comando vocale), riprova
+    audio.addEventListener("pause", function () {
+      if (settings.keepScreenOn && radioState !== "playing") { clearTimeout(retryTimer); retryTimer = setTimeout(tryPlay, 1500); }
     });
-    setInterval(function () { wakeLock(); tryPlay(); }, 60000);
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") { wakeLock(); if (audio.paused) tryPlay(); }
+    });
 
     applyKeepAwake();
   }
@@ -667,6 +910,7 @@
     renderPlace();
     fetchWeather();
     initKeepAwake();
+    initRadio();
     // Aggiorna ogni minuto le scritte che dipendono dall'ora (es. "dati non aggiornati")
     setInterval(function () { if (weather) renderWeather(); }, 60000);
   }

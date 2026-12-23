@@ -6,14 +6,15 @@ A full-screen clock and weather display for the **Amazon Echo Show**, in **Itali
 
 ![Italian screen](docs/screenshot-it.jpg)
 
-This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser and kept on screen by looping media. The original uses a silent MP3; this version uses a background video with no audio track. The code was rewritten from scratch. Compared with the original it adds:
+This project is based on **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**. The idea and the approach come from there: a web page opened in the Echo Show's browser that can be kept on screen by a looping silent MP3. The code in this version was rewritten from scratch. Compared with the original it adds:
 
 - **4 languages** (IT, EN, FR, DE), switched with one tap on the screen;
 - a **3, 5 or 7-day forecast**;
 - support for **any location in the world**: you set latitude and longitude, or pick a city from the on-screen settings; no US ZIP code needed;
 - a **customizable logo**: just replace one image;
 - on-screen settings, with an optional PIN;
-- a **"Keep the screen always on"** setting, on by default.
+- a **"Keep the screen always on"** setting, on by default;
+- an optional **internet radio** that plays while the weather stays on screen.
 
 ---
 
@@ -26,6 +27,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - [Languages](#languages)
 - [Publishing the page online](#publishing-the-page-online)
 - [Opening the page on the Echo Show](#opening-the-page-on-the-echo-show)
+- [Radio](#radio)
 - [On-screen settings](#on-screen-settings)
 - [Weather data license (important)](#weather-data-license-important)
 - [Known limitations](#known-limitations)
@@ -44,6 +46,7 @@ This project is based on **[scottphelps/echo-clock-and-weather](https://github.c
 - City can be changed from the on-screen settings (search by name)
 - Optional property logo
 - "Keep the screen always on" setting (on by default, can be turned off)
+- Optional internet radio, with search by name or genre, volume and a play/pause button at the bottom of the screen
 - Updates automatically every 15 minutes. If the connection drops, the last data stays on screen with the time it was updated
 - Fits the Echo Show 8, 11, 15 and 21, including portrait orientation
 - No tracking, no accounts, no external libraries
@@ -61,12 +64,12 @@ echo-clock-weather-multilingual/
 ├── css/
 │   └── style.css       styling
 ├── js/
-│   ├── app.js          clock, weather, settings, keep-screen-on option
+│   ├── app.js          clock, weather, settings, radio, keep-screen-on option
 │   ├── i18n.js         translations (IT, EN, FR, DE)
 │   └── icons.js        SVG weather icons
 ├── assets/
 │   ├── logo.png        logo (optional: if it is missing, nothing is shown)
-│   └── background.mp4  background video with no audio track, used by "Keep the screen always on"
+│   └── silent.mp3      1-second silent audio used by "Keep the screen always on"
 └── docs/               README images
 ```
 
@@ -88,7 +91,8 @@ Everything is set in **`config.js`**:
 | `showLanguageButtons` | `true` | Show the language buttons on screen |
 | `logo` | `"assets/logo.png"` | Path to the logo (`""` = no logo) |
 | `showLogo` | `true` | Logo visible on start-up |
-| `keepScreenOn` | `true` | Keep the screen always on with the background video ([see below](#keeping-the-screen-on)) |
+| `keepScreenOn` | `true` | Keep the screen always on with the silent audio ([see below](#keeping-the-screen-on)) |
+| `radio` | `true` | Show the radio in the settings (`false` = no radio) |
 | `forecastDays` | `7` | Forecast days: `3`, `5` or `7` |
 | `temperatureUnit` | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `windSpeedUnit` | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
@@ -146,10 +150,19 @@ The Echo Show needs to open the page from a web address. Two free options:
 
 By default, the Echo Show returns to its home screen after about 10 minutes without activity. There are two ways to keep the page on screen:
 
-- **From the page settings:** turn on **"Keep the screen always on"** (on by default). The page plays a full-screen, almost invisible background video with no audio track, so the Echo should treat it as active. It starts without a tap and does not use the speaker, so it should not interrupt Alexa's music. The page also requests a screen wake lock where the browser supports it. The option can also be set with `keepScreenOn` in `config.js`.
-- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and turn the page option off. To check whether it works, leave the page open for more than 10 minutes.
+- **From the page settings:** turn on **"Keep the screen always on"**. The page then plays a looping silent MP3, so the Echo treats it as active and leaves it on screen. Browsers only allow audio after a touch, so the audio starts at the first tap on the screen (no message is shown). This is the same approach used by scottphelps' original project. The option is on by default; it can be turned off on the screen or with `keepScreenOn: false` in `config.js`.
+- **Alternatively, from the device settings:** if your Echo Show offers a setting that stops it from going back to the home screen, you can use that instead and turn the page option off, so no audio is needed. To check whether it works, leave the page open for more than 10 minutes.
 
 **MyPage skill (optional).** The free *MyPage* skill by XdreaM opens a web page by voice ("Alexa, open My Page"). It is currently only available for Alexa in English and German, so it is usually not available on an Echo set up in Italian. The page does not need it: a Silk bookmark is enough.
+
+## Radio
+
+In the settings, tap **Change** next to **Radio**, then pick a genre (Lounge, Jazz, Classical, Chillout, Italian) or search by name, and tap a station to listen to it. The choice is saved on the device. A button with the station name at the bottom of the screen starts and stops it.
+
+- The sound comes from the page, so the weather stays on screen. While the radio plays, the silent audio is not needed; when the radio stops or cannot be reached, the silent audio takes over again.
+- The station list comes from [Radio Browser](https://www.radio-browser.info), a free community directory. Only stations a browser can play from a secure page are listed, but some may still not start.
+- After a restart, the radio starts at the first tap on the screen.
+- **Public performance:** playing music where guests can hear it usually requires a license (in Italy, check with SIAE and SCF). The directory and the stations do not provide one.
 
 ## On-screen settings
 
@@ -159,6 +172,7 @@ Tap the settings icon (two small sliders) at the bottom right. If you set a PIN 
 - change the city: tap **Change**, type a name, tap **Search** and choose from the list. The city and its country are always shown under the date, translated into the selected language (for example "Bordighera, Italia" / "Bordighera, Italy"). **Default** goes back to the city in `config.js`. The clock always shows the local time of the device;
 - show or hide the logo;
 - turn "Keep the screen always on" on or off;
+- choose a radio station, turn it on or off and set its volume;
 - choose 3, 5 or 7 forecast days;
 - switch to full screen;
 - restore the values from `config.js`.
@@ -179,12 +193,14 @@ If in doubt, check the [Open-Meteo terms](https://open-meteo.com/en/terms) or wr
 
 - **Weather warnings**: the page does not show official warnings (for example ARPAL Liguria's), because there is no public service that can be read directly from the browser. For warnings: [allertaliguria.regione.liguria.it](https://allertaliguria.regione.liguria.it).
 - **Leaving the page**: if the Echo leaves the page (restart, update, calls), it returns to its home screen. Reopen the bookmark and tap the screen.
+- **After a restart**, if "Keep the screen always on" is enabled, one tap is needed again to start the silent audio: this is a browser rule and cannot be avoided.
 - The settings PIN is a light lock, not real security.
 - Settings chosen on the screen are saved only on that device.
 
 ## Credits and license
 
 - Idea and "keep the screen on" approach: **[scottphelps/echo-clock-and-weather](https://github.com/scottphelps/echo-clock-and-weather)**, itself based on a template by Mechanical Whispers.
+- Radio directory: [Radio Browser](https://www.radio-browser.info).
 - Weather data: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Code in this repository: [MIT](LICENSE) license.
 - **The logo in `assets/logo.png` is a trademark of Hotel Parigi in Bordighera** and is not covered by the MIT license: anyone reusing the project for another property must replace it.

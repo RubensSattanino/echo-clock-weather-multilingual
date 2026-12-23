@@ -30,10 +30,13 @@ window.CONFIG = {
   logo: "assets/logo.png",
   showLogo: true,
 
-  // Schermo sempre acceso: un video di sfondo quasi invisibile e senza audio evita
-  // che l'Echo Show torni alla schermata iniziale dopo circa 10 minuti.
-  // Si può spegnere qui (false) o dalle impostazioni sullo schermo.
+  // Schermo sempre acceso: riproduce in loop un audio muto, così l'Echo Show
+  // non torna alla schermata iniziale dopo circa 10 minuti. Acceso di default:
+  // si può spegnere qui o dalle impostazioni sullo schermo.
   keepScreenOn: true,
+
+  // Radio via internet: mostra la riga "Radio" nelle impostazioni (true / false)
+  radio: true,
 
   // Giorni di previsione mostrati in basso: 3, 5 o 7
   forecastDays: 7,
