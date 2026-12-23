@@ -609,12 +609,36 @@
    */
 
   var RADIO_SERVERS = ["de1", "de2", "fi1", "all"];
+  // Radio consigliate per genere: [identificativo su radio-browser.info, nome mostrato].
+  // L'indirizzo dello stream si chiede ogni volta all'elenco, così resta aggiornato.
   var RADIO_GENRES = [
-    { label: "Lounge", query: "tag=lounge" },
-    { label: "Jazz", query: "tag=jazz" },
-    { key: "radioClassical", query: "tag=classical" },
-    { label: "Chillout", query: "tag=chillout" },
-    { key: "radioItalian", query: "countrycode=IT" }
+    { label: "Lounge", stations: [
+      ["31044e47-bc49-47d4-9b17-5262a88cb113", "Cafe Roma Lounge"],
+      ["5d2f37b8-b30a-43fc-9cb7-1cc17156fc4d", "PulsRadio Lounge"],
+      ["ef07dbb2-1176-4b09-bb87-9e841300c3cf", "Smooth Jazz Lounge"],
+      ["d7a0a800-b461-44f0-a444-058e10f27e7c", "Radio Dimensione Relax"]] },
+    { label: "Jazz", stations: [
+      ["766a0b33-3936-458b-ab92-db8500dccaf9", "Radio Swiss Jazz"],
+      ["f98c7b97-e67c-4aea-b91c-b08ffcef8343", "Smooth Jazz Deluxe"],
+      ["389011a1-3a96-11e9-9b4e-52543be04c81", "0N Smooth Jazz"],
+      ["518d02e0-9301-4358-bf25-4ed57372fd2d", "Instrumental Jazz"]] },
+    { key: "radioClassical", stations: [
+      ["8e026737-4219-4681-aba8-77db205024da", "Radio Swiss Classic"],
+      ["8890f793-36f4-4218-8f53-3d34a75db66a", "Radio Classique"],
+      ["2babf29a-811c-4a51-93c3-9f3531ef2e97", "Classic FM Calm"],
+      ["29010f42-faef-4a9e-b15c-3ad1613b45cb", "BR-Klassik"],
+      ["ffd351fe-219e-4c6e-b14f-9c2e02fbe45e", "Klassik Radio"]] },
+    { label: "Chillout", stations: [
+      ["c6c669a7-6db3-42e2-a38d-02405e882699", "Chillhouse Live"],
+      ["478fd7f4-dc36-11e9-a8ba-52543be04c81", "Smooth Chill"],
+      ["be9dcb42-f365-11e8-a471-52543be04c81", "0N Chillout"]] },
+    { key: "radioItalian", stations: [
+      ["6c1388c5-bb0f-41fa-bf07-af836268e8d8", "Radio Monte Carlo"],
+      ["9536cb64-9345-4ddb-b84c-cc34f511a965", "Lattemiele"],
+      ["57c2fbb7-4f55-4857-8cb0-876f07809a38", "Radio Bruno – Made in Italy"],
+      ["77601de4-40ed-11ea-a9fa-52543be04c81", "Radio 105"],
+      ["6623c04a-8c8d-4ef7-aa6a-d14361fbb0be", "Virgin Radio Italy"],
+      ["e81cf293-174e-4936-b3cb-db62decedacd", "70 80 90"]] }
   ];
   var ICON_PLAY = "M7 4.5v15l12.5-7.5z", ICON_PAUSE = "M6 5h4.2v14H6zM13.8 5H18v14h-4.2z";
   var radio = null, radioState = "off", radioTimer = null, radioRetry = null, radioFails = 0;
@@ -701,7 +725,7 @@
       var b = document.createElement("button");
       b.type = "button";
       b.textContent = g.label || t[g.key];
-      b.onclick = function () { $("radio-input").value = ""; searchRadio([g.query]); };
+      b.onclick = function () { $("radio-input").value = ""; searchRadio(null, g.stations); };
       genres.appendChild(b);
     });
 
@@ -742,22 +766,30 @@
     return /^https:/i.test(s.url_resolved || "") && !s.hls && !s.ssl_error && /^(MP3|AAC\+?|OGG|OPUS)$/i.test(s.codec || "");
   }
 
-  function searchRadio(queries) {
+  /* Elenco consigliato (picks) oppure ricerca libera (queries) */
+  function searchRadio(queries, picks) {
     var id = ++radioSearchId;
     $("radio-results").innerHTML = "";
     radioMessage(T().radioSearching);
-    Promise.all(queries.map(function (q) {
-      return radioFetch("stations/search?" + q + "&is_https=true&hidebroken=true&order=votes&reverse=true&limit=60");
-    })).then(function (lists) {
+    var pickNames = {};
+    (picks || []).forEach(function (p) { pickNames[p[0]] = p[1]; });
+    var paths = picks
+      ? ["stations/byuuid?uuids=" + picks.map(function (p) { return p[0]; }).join(",")]
+      : queries.map(function (q) { return "stations/search?" + q + "&is_https=true&hidebroken=true&order=clickcount&reverse=true&limit=60"; });
+    Promise.all(paths.map(function (p) { return radioFetch(p); })).then(function (lists) {
       if (id !== radioSearchId) return;
       var seen = {}, list = [];
       [].concat.apply([], lists).forEach(function (s) {
-        var name = String(s.name || "").trim(), k = name.toLowerCase();
+        var name = pickNames[s.stationuuid] || String(s.name || "").split("||")[0].replace(/\s+/g, " ").trim(), k = name.toLowerCase();
         if (!name || seen[k] || !playableStation(s)) return;
         seen[k] = true;
         list.push({ id: s.stationuuid, name: name, url: s.url_resolved,
           detail: [s.countrycode ? countryName(s.countrycode) : s.country, String(s.tags || "").split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · ") });
       });
+      if (picks) {
+        var order = picks.map(function (p) { return p[0]; });
+        list.sort(function (x, y) { return order.indexOf(x.id) - order.indexOf(y.id); });
+      }
       list = list.slice(0, 12);
       radioMessage(list.length ? "" : T().radioNoResults);
       list.forEach(function (s) {

@@ -157,7 +157,7 @@ By default, the Echo Show returns to its home screen after about 10 minutes with
 
 ## Radio
 
-In the settings, tap **Change** next to **Radio**, then pick a genre (Lounge, Jazz, Classical, Chillout, Italian) or search by name, and tap a station to listen to it. The choice is saved on the device. A button with the station name at the bottom of the screen starts and stops it.
+In the settings, tap **Change** next to **Radio**, then pick a genre (Lounge, Jazz, Classical, Chillout, Italian: a short hand-picked list for each, `RADIO_GENRES` in `js/app.js`) or search by name or genre, and tap a station to listen to it. The choice is saved on the device. A button with the station name at the bottom of the screen starts and stops it.
 
 - The sound comes from the page, so the weather stays on screen. While the radio plays, the silent audio is not needed; when the radio stops or cannot be reached, the silent audio takes over again.
 - The station list comes from [Radio Browser](https://www.radio-browser.info), a free community directory. Only stations a browser can play from a secure page are listed, but some may still not start.
